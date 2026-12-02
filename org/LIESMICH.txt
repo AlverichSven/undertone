@@ -13,9 +13,8 @@ Undertone.zip (App mit eingebautem Sprachmodell, ca. 600 MB).
    - Undertone.app in den Ordner "Programme" Ihres Benutzers ziehen
      (Finder > Gehe zu > Benutzerordner > "Programme", sonst anlegen).
    - Undertone per Doppelklick starten.
-   - Meldet macOS, die App könne nicht geöffnet werden: Systemeinstellungen >
-     Datenschutz & Sicherheit > ganz unten bei "Undertone" auf "Dennoch öffnen".
-     (Undertone ist nicht von Apple signiert.)
+   - Undertone ist von Apple geprüft; eine Warnung beim Öffnen sollte nicht
+     mehr erscheinen.
 
 2. Einrichten (ein Bildschirm)
    - Mikrofon und Bedienungshilfen freigeben, dann "Los geht's".
@@ -54,9 +53,10 @@ Undertone.zip (App mit eingebautem Sprachmodell, ca. 600 MB).
      Bedienungshilfen ein letztes Mal freigeben. Fügt Undertone keinen Text ein:
      Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen, Undertone
      mit "-" entfernen, mit "+" neu hinzufügen und Undertone neu starten.
-   - Ab jetzt ist Undertone mit einem eigenen Zertifikat signiert. Die Freigaben
-     bleiben bei künftigen Updates erhalten. Einstellungen, Wörterbuch und
-     Verlauf bleiben ohnehin.
+   - Ab Version 1.1.1 ist Undertone von Apple geprüft und signiert. Nach dem
+     Update auf 1.1.1 einmalig die Bedienungshilfen neu freigeben (siehe oben);
+     danach bleiben die Freigaben bei allen Updates erhalten. Einstellungen,
+     Wörterbuch und Verlauf bleiben ohnehin.
 
 Häufige Fragen: https://github.com/AlverichSven/undertone/blob/main/docs/FAQ.md
 

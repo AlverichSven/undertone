@@ -3,8 +3,9 @@
 ## Installation und Start
 
 **macOS sagt, Undertone könne nicht geöffnet werden.**
-Undertone ist mit einem eigenen Zertifikat signiert, aber nicht von Apple notarisiert. Einmalig:
-Systemeinstellungen → Datenschutz & Sicherheit → ganz unten bei „Undertone“ auf **Dennoch öffnen**.
+Ab Version 1.1.1 ist Undertone mit einer Apple-Entwickler-Signatur versehen und von Apple geprüft (notarisiert);
+die Warnung sollte nicht mehr kommen. Bei älteren Fassungen einmalig: Systemeinstellungen → Datenschutz & Sicherheit →
+ganz unten bei „Undertone“ auf **Dennoch öffnen**.
 
 **Wohin gehört die App?**
 In den Ordner **Programme** Ihres Benutzers (Finder → Gehe zu → Benutzerordner → Programme). Auf vielen Firmen-Macs
@@ -29,8 +30,9 @@ startet, nochmal drücken stoppt).
 
 **Die Diktiertaste reagiert nicht.**
 Systemeinstellungen → Datenschutz & Sicherheit → **Bedienungshilfen**: Undertone mit „–“ entfernen, mit „+“ neu
-hinzufügen (Benutzerordner → Programme → Undertone), Undertone neu starten. Das kann nach einem Wechsel von einer
-sehr alten Fassung einmalig nötig sein; bei normalen Updates bleiben die Freigaben erhalten.
+hinzufügen (Benutzerordner → Programme → Undertone), Undertone neu starten. Nötig ist das einmalig nach dem Update
+auf 1.1.1 (Wechsel auf die Apple-Signatur); bei späteren Updates bleiben die Freigaben erhalten. Ohne Admin-Rechte
+fragt macOS dabei nach einem Administrator-Passwort.
 
 **Warum kommt der Live-Text in kleinen Blöcken?**
 Das Sprachmodell wertet das Gesprochene etwa einmal pro Sekunde aus und bestätigt ein Wort erst, wenn es mehrfach

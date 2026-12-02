@@ -15,7 +15,8 @@ MODEL_ARCHIVE ?=
 # Name of a (self-signed) code signing certificate in the login keychain. Empty = ad-hoc.
 # A stable identity keeps the TCC permissions (microphone, accessibility) across app updates.
 # Default: own certificate "Undertone Signing" (login keychain); "-" = ad-hoc.
-ORG_SIGN_IDENTITY ?= Undertone Signing
+ORG_SIGN_IDENTITY ?= Developer ID Application
+ORG_NOTARY_PROFILE ?= undertone-notary
 # Sparkle update feed (appcast.xml + archives); Defaults/MDM key updateFeedBaseURL overrides it.
 GITHUB_RELEASE_REPO ?= AlverichSven/undertone-releases
 UPDATE_FEED_BASE ?= https://github.com/$(GITHUB_RELEASE_REPO)/releases/latest/download/
@@ -28,7 +29,7 @@ ORG_BUNDLE_MODEL ?= 1
 ORG_RELEASE_DIR := $(ORG_DIST_DIR)/release
 ORG_PACKAGE := Undertone-Sprachmodell-$(MODEL).zip
 
-.PHONY: all clean whisper setup build local org org-models org-release org-publish check healthcheck help dev run release release-setup
+.PHONY: all clean whisper setup build local org org-models org-release org-notarize org-package org-publish org-publish-existing check healthcheck help dev run release release-setup
 
 # Default target
 all: check build
@@ -186,7 +187,19 @@ org-models:
 
 # Release for manual installation: dist/release/Undertone.zip = Undertone.app (model inside) + LIESMICH.txt.
 # Fixed file name without version. Copy to a shared folder: scripts/org_publish_folder.sh <dir>
+# Release = build + notarize + package. The two last steps also run alone on an existing dist app
+# (e.g. after a slow notarization): make org-notarize / make org-package / make org-publish-existing.
 org-release: org
+	@$(MAKE) --no-print-directory org-notarize org-package
+
+org-notarize:
+	@case "$(ORG_SIGN_IDENTITY)" in "Developer ID Application"*) \
+		if [ -n "$(ORG_NOTARY_PROFILE)" ]; then \
+			"$(CURDIR)/scripts/org_notarize.sh" "$(ORG_DIST_DIR)/$(ORG_APP_NAME).app" "$(ORG_NOTARY_PROFILE)" || exit 1; \
+		else echo "ORG_NOTARY_PROFILE leer: Release wird NICHT notarisiert"; fi ;; \
+		*) echo "Keine Developer ID: Release wird nicht notarisiert" ;; esac
+
+org-package:
 	@rm -f "$(ORG_RELEASE_DIR)"/Undertone-Sprachmodell-*.zip
 	@VERSION=$$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$(ORG_DIST_DIR)/$(ORG_APP_NAME).app/Contents/Info.plist"); \
 	BUILD=$$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$(ORG_DIST_DIR)/$(ORG_APP_NAME).app/Contents/Info.plist"); \
@@ -207,6 +220,9 @@ org-release: org
 #   make org-publish MODEL=parakeet-ultra            (needs org/RELEASE_NOTES.md)
 #   make org-publish ... PUBLISH_ARGS=--no-upload    (only build archive + appcast locally)
 org-publish: org-release
+	GITHUB_RELEASE_REPO="$(GITHUB_RELEASE_REPO)" "$(CURDIR)/scripts/org_publish_update.sh" "$(ORG_DIST_DIR)/$(ORG_APP_NAME).app" "$(UPDATE_FEED_BASE)" $(PUBLISH_ARGS)
+
+org-publish-existing:
 	GITHUB_RELEASE_REPO="$(GITHUB_RELEASE_REPO)" "$(CURDIR)/scripts/org_publish_update.sh" "$(ORG_DIST_DIR)/$(ORG_APP_NAME).app" "$(UPDATE_FEED_BASE)" $(PUBLISH_ARGS)
 
 # Run application
@@ -255,7 +271,7 @@ help:
 	@echo "    LOCAL_CODESIGN_IDENTITY=<SHA or name> overrides automatic Apple Development detection"
 	@echo "  org                Build the organisation edition 'Undertone' into ../dist"
 	@echo "    MODEL=<parakeet-tdt-0.6b-v3|parakeet-ultra|cohere-transcribe> MODEL_SERVER=<url> MODEL_ARCHIVE=<url>"
-	@echo "    ORG_SIGN_IDENTITY=<keychain certificate name> (default: Undertone Signing, - = ad-hoc)"
+	@echo "    ORG_SIGN_IDENTITY=<keychain certificate name> (default: Developer ID, - = ad-hoc); ORG_NOTARY_PROFILE=<notarytool profile> (default undertone-notary, empty = skip)"
 	@echo "    UPDATE_FEED_BASE=<url/> ORG_BUILD_NUMBER=<n>"
 	@echo "  org-publish        org-release + Sparkle update archive + appcast.xml, upload to UPDATE_FEED_BASE"
 	@echo "  org-models         Optional model package for MODEL into ../dist/models (fallback)"
