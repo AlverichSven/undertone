@@ -70,11 +70,25 @@ Das Tastenkürzel lässt sich unter Einstellungen → Tastenkürzel ändern.
 
 **Ist danach meine Zwischenablage weg?**
 Nein. Undertone merkt sich vor dem Einfügen den kompletten Inhalt (Text, Bilder, Dateien), fügt das Diktat per
-⌘V ein und legt den alten Inhalt nach **2 Sekunden** zurück. Kopieren Sie in diesen 2 Sekunden selbst etwas,
+⌘V ein und legt den alten Inhalt nach **1 Sekunde** zurück (einstellbar). Kopieren Sie in dieser Zeit selbst etwas,
 bleibt Ihr neuer Inhalt. Einstellung: „Zwischenablage nach dem Einfügen wiederherstellen“ (ab Werk an).
 
 **Ich drücke direkt nach dem Diktat ⌘V und bekomme das Diktat statt meines alten Inhalts.**
-Das passiert innerhalb der 2 Sekunden, bevor Undertone den alten Inhalt zurückgelegt hat. Kurz warten.
+Das passiert innerhalb der Wartezeit (Standard 1 Sekunde), bevor Undertone den alten Inhalt zurückgelegt hat. Kurz warten.
+
+**Mein Screenshot ist nach dem Diktat aus der Zwischenablage verschwunden.**
+Typischer Ablauf: Screenshot kopieren, in Claude oder Teams etwas diktieren, dann den Screenshot mit ⌘V einfügen.
+Undertone sichert auch Bilder und legt sie nach dem Diktat zurück, aber erst nach der Wartezeit (Standard 1 Sekunde). Wer direkt nach dem
+Loslassen der Taste ⌘V drückt, ist schneller: Dann ist noch das Diktat in der Zwischenablage. Kurz warten und erneut
+⌘V drücken. Klappt es auch dann nicht, zum Vergleich einen Screenshot mit macOS machen (⌘⇧⌃4 kopiert direkt in die
+Zwischenablage). Funktioniert es damit, legt das Screenshot-Programm das Bild so ab, dass Undertone es nicht sichern
+kann (manche Programme liefern das Bild erst auf Anfrage). Workaround: Screenshot vor dem Diktieren einfügen.
+
+**Warum wartet Undertone überhaupt, und kann ich die Zeit ändern?**
+Nach ⌘V liest das Zielprogramm die Zwischenablage nicht sofort, sondern mit etwas Verzögerung; Teams, Claude und
+Browser brauchen dafür manchmal mehrere hundert Millisekunden. Legt Undertone den alten Inhalt zu früh zurück, fügt das
+Programm statt des Diktats den alten Inhalt ein. Standard ist 1 Sekunde; einstellbar von 0,5 bis 3 Sekunden unter
+Einstellungen → „Zurücklegen nach“. Fügt ein Programm den alten Inhalt statt des Diktats ein, den Wert erhöhen.
 
 **Mein Bluetooth-Headset klingt im Teams-Meeting plötzlich schlecht, sobald ich diktiere.**
 Das passiert, wenn das Headset-Mikrofon benutzt wird: macOS schaltet es dann in den Telefonmodus. Undertone nimmt

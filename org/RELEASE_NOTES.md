@@ -1,4 +1,5 @@
-## Undertone 1.1.1
+## Undertone 1.1.2
 
-- Von Apple geprüft und mit einer Apple-Entwickler-Signatur versehen: kein „Dennoch öffnen“ mehr bei der Installation.
-- Einmalig nach diesem Update: Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen, Undertone mit „–“ entfernen und mit „+“ neu hinzufügen. Danach bleiben die Freigaben dauerhaft erhalten.
+- Die Zwischenablage kommt schneller zurück: Ihr vorheriger Inhalt (auch ein Screenshot) liegt nach 1 statt 2 Sekunden wieder bereit.
+- Die Wartezeit lässt sich in den Einstellungen anpassen („Zurücklegen nach“, 0,5 bis 3 Sekunden).
+- Neue Fragen in der FAQ zu Zwischenablage und Screenshots.

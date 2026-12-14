@@ -20,6 +20,7 @@ struct OrgSettingsView: View {
     @ObservedObject private var modeManager = ModeManager.shared
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
+    @AppStorage("clipboardRestoreDelay") private var clipboardRestoreDelay = 1.0
     @State private var cancelRecordingShortcutRecorderResetID = 0
 
     private static let defaultCancelRecordingShortcut = Shortcut.key(
@@ -129,6 +130,18 @@ struct OrgSettingsView: View {
                 Toggle("Live-Text während der Aufnahme anzeigen", isOn: $showLiveTranscript)
 
                 Toggle("Zwischenablage nach dem Einfügen wiederherstellen", isOn: $restoreClipboardAfterPaste)
+
+                if restoreClipboardAfterPaste {
+                    HStack {
+                        Text("Zurücklegen nach")
+                        Slider(value: $clipboardRestoreDelay, in: 0.5...3.0, step: 0.25)
+                        Text(String(format: "%.2f s", clipboardRestoreDelay).replacingOccurrences(of: ".", with: ","))
+                            .monospacedDigit()
+                            .frame(width: 52, alignment: .trailing)
+                    }
+                    Text("So lange steht nach dem Einfügen noch das Diktat in der Zwischenablage, danach wieder Ihr vorheriger Inhalt. Kürzer ist bequemer; fügt ein Programm statt des Diktats den alten Inhalt ein, den Wert erhöhen.")
+                        .settingsDescription()
+                }
 
                 Text("Englisch: Sprachbefehle und Smileys sind dann aus. Automatisch: Das Modell erkennt die Sprache selbst. Die Sprache lässt sich auch im Menü der Menüleiste umschalten.")
                     .settingsDescription()

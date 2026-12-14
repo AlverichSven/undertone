@@ -38,7 +38,8 @@ enum AppDefaults {
 
             // Clipboard
             "restoreClipboardAfterPaste": true,
-            "clipboardRestoreDelay": 2.0,
+            // Undertone: 1 s (adjustable in the settings), upstream 2 s.
+            "clipboardRestoreDelay": OrgEdition.isEnabled ? 1.0 : 2.0,
             SmartPunctuation.settingsKey: false,
             "useAppleScriptPaste": false,
 
