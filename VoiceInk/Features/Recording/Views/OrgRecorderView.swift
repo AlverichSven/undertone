@@ -68,6 +68,8 @@ struct OrgRecorderView: View {
                     lineWidth: 1
                 )
         )
+        .overlay(alignment: .leading) { OrgPanelResizeHandle(edge: .leading) }
+        .overlay(alignment: .trailing) { OrgPanelResizeHandle(edge: .trailing) }
         .shadow(color: .black.opacity(0.4), radius: 22, y: 10)
         .padding(.horizontal, OrgRecorderLayout.horizontalMargin)
         .padding(.bottom, 6)
@@ -177,12 +179,18 @@ struct OrgRecorderView: View {
     }
 }
 
-/// Size and transparency of the Undertone recorder panel.
+/// Size, position and transparency of the Undertone recorder panel.
+///
+/// By default the panel is centered and takes `widthFraction` of the usable screen width.
+/// Once the user drags it sideways or pulls an edge, its horizontal position (as a share of
+/// the screen width) and its width are remembered and used for the next dictations.
 enum OrgRecorderLayout {
-    /// Share of the usable screen width the panel takes, within `minWidth`...`maxWidth`.
+    /// Share of the usable screen width the panel takes by default, within `minWidth`...`maxWidth`.
     static let widthFraction: CGFloat = 0.4
     static let minWidth: CGFloat = 520
     static let maxWidth: CGFloat = 860
+    /// Narrowest width the user can pull the panel to.
+    static let minUserWidth: CGFloat = 380
     /// Room on each side of the panel inside its window, for the shadow.
     static let horizontalMargin: CGFloat = 40
     static let windowHeight: CGFloat = 460
@@ -191,19 +199,144 @@ enum OrgRecorderLayout {
     static let defaultTransparency: Double = 0.2
     static let maxTransparency: Double = 0.6
 
-    static func panelWidth(forVisibleWidth visibleWidth: CGFloat) -> CGFloat {
+    /// Panel width chosen by the user; 0 or missing means automatic.
+    static let userWidthKey = "OrgRecorderPanelWidth"
+    /// Horizontal center of the panel as a share of the usable screen width; missing means centered.
+    static let centerFractionKey = "OrgRecorderCenterFraction"
+
+    static var hasCustomPlacement: Bool {
+        UserDefaults.standard.double(forKey: userWidthKey) > 0
+            || UserDefaults.standard.object(forKey: centerFractionKey) != nil
+    }
+
+    static func resetPlacement() {
+        UserDefaults.standard.removeObject(forKey: userWidthKey)
+        UserDefaults.standard.removeObject(forKey: centerFractionKey)
+    }
+
+    static func automaticPanelWidth(forVisibleWidth visibleWidth: CGFloat) -> CGFloat {
         min(max(visibleWidth * widthFraction, minWidth), maxWidth)
     }
 
-    static func windowSize(for screen: NSScreen) -> NSSize {
-        NSSize(
-            width: panelWidth(forVisibleWidth: screen.visibleFrame.width) + 2 * horizontalMargin,
-            height: windowHeight
-        )
+    /// Widest panel that still fits the screen with its shadow margins.
+    static func largestPanelWidth(forVisibleWidth visibleWidth: CGFloat) -> CGFloat {
+        max(minUserWidth, visibleWidth - 2 * horizontalMargin)
+    }
+
+    static func panelWidth(forVisibleWidth visibleWidth: CGFloat) -> CGFloat {
+        let stored = CGFloat(UserDefaults.standard.double(forKey: userWidthKey))
+        guard stored > 0 else { return automaticPanelWidth(forVisibleWidth: visibleWidth) }
+        return min(max(stored, minUserWidth), largestPanelWidth(forVisibleWidth: visibleWidth))
+    }
+
+    /// Frame of the recorder window on `screen`: remembered width and horizontal position,
+    /// always kept fully on screen and anchored to the bottom.
+    static func windowFrame(on screen: NSScreen, bottomPadding: CGFloat) -> NSRect {
+        let visible = screen.visibleFrame
+        let width = panelWidth(forVisibleWidth: visible.width) + 2 * horizontalMargin
+        var centerX = visible.midX
+        if UserDefaults.standard.object(forKey: centerFractionKey) != nil {
+            centerX = visible.minX + visible.width * CGFloat(UserDefaults.standard.double(forKey: centerFractionKey))
+        }
+        let x = min(max(centerX - width / 2, visible.minX), visible.maxX - width)
+        return NSRect(x: x, y: visible.minY + bottomPadding, width: width, height: windowHeight)
+    }
+
+    /// Remembers where the window now sits horizontally (after the user moved it).
+    static func rememberPosition(of frame: NSRect, on screen: NSScreen) {
+        let visible = screen.visibleFrame
+        guard visible.width > 0 else { return }
+        let fraction = (frame.midX - visible.minX) / visible.width
+        UserDefaults.standard.set(Double(min(max(fraction, 0), 1)), forKey: centerFractionKey)
+    }
+
+    static func rememberPanelWidth(_ width: CGFloat) {
+        UserDefaults.standard.set(Double(width), forKey: userWidthKey)
     }
 
     static func clampedTransparency(_ value: Double) -> Double {
         min(max(value, 0), maxTransparency)
+    }
+}
+
+/// Invisible strip on the left or right edge of the panel; dragging it changes the panel width.
+/// The opposite edge stays where it is.
+private struct OrgPanelResizeHandle: View {
+    enum Edge { case leading, trailing }
+    let edge: Edge
+
+    @State private var startFrame: NSRect?
+    @State private var startMouseX: CGFloat = 0
+    @State private var window: NSWindow?
+
+    var body: some View {
+        Color.clear
+            .frame(width: 10)
+            .contentShape(Rectangle())
+            .background(WindowAccessor(window: $window))
+            .onHover { inside in
+                if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { _ in resize() }
+                    .onEnded { _ in finish() }
+            )
+            .help("Ziehen, um die Breite zu ändern")
+    }
+
+    private func resize() {
+        guard let window, let screen = window.screen ?? NSScreen.main else { return }
+        let mouseX = NSEvent.mouseLocation.x
+        if startFrame == nil {
+            startFrame = window.frame
+            startMouseX = mouseX
+        }
+        guard let startFrame else { return }
+        let margin = OrgRecorderLayout.horizontalMargin
+        let visible = screen.visibleFrame
+        let delta = mouseX - startMouseX
+        let startPanelWidth = startFrame.width - 2 * margin
+        var frame = startFrame
+        switch edge {
+        case .trailing:
+            let maxPanel = visible.maxX - startFrame.minX - 2 * margin
+            let panel = min(max(startPanelWidth + delta, OrgRecorderLayout.minUserWidth), maxPanel)
+            frame.size.width = panel + 2 * margin
+        case .leading:
+            let maxPanel = startFrame.maxX - visible.minX - 2 * margin
+            let panel = min(max(startPanelWidth - delta, OrgRecorderLayout.minUserWidth), maxPanel)
+            frame.size.width = panel + 2 * margin
+            frame.origin.x = startFrame.maxX - frame.size.width
+        }
+        window.setFrame(frame, display: true)
+    }
+
+    private func finish() {
+        if let window {
+            OrgRecorderLayout.rememberPanelWidth(window.frame.width - 2 * OrgRecorderLayout.horizontalMargin)
+            if let screen = window.screen {
+                OrgRecorderLayout.rememberPosition(of: window.frame, on: screen)
+            }
+        }
+        startFrame = nil
+    }
+}
+
+/// Hands the hosting NSWindow to SwiftUI.
+private struct WindowAccessor: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { window = view.window }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if window !== nsView.window {
+            DispatchQueue.main.async { window = nsView.window }
+        }
     }
 }
 

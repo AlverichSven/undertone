@@ -24,6 +24,8 @@ struct OrgSettingsView: View {
     @AppStorage(OrgContinuousRecording.rewriteEnabledKey) private var continuousRewriteEnabled = true
     @AppStorage(OrgRecorderLayout.transparencyKey) private var recorderTransparency = OrgRecorderLayout.defaultTransparency
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @AppStorage(OrgRecorderLayout.userWidthKey) private var recorderUserWidth = 0.0
+    @AppStorage(OrgRecorderLayout.centerFractionKey) private var recorderCenterFraction = -1.0
     @State private var cancelRecordingShortcutRecorderResetID = 0
 
     private static let defaultCancelRecordingShortcut = Shortcut.key(
@@ -216,7 +218,6 @@ struct OrgSettingsView: View {
                     : (recorderTransparency < 0.01
                         ? "Das Aufnahmefenster ist undurchsichtig."
                         : "Was hinter dem Aufnahmefenster liegt, scheint zu \(recorderTransparencyText) durch."),
-                info: "Die Breite des Aufnahmefensters richtet sich nach Ihrem Bildschirm: auf einem großen Monitor etwas breiter, auf dem MacBook schmaler."
             ) {
                 HStack(spacing: 10) {
                     Slider(value: $recorderTransparency, in: 0...OrgRecorderLayout.maxTransparency, step: 0.05)
@@ -229,6 +230,17 @@ struct OrgSettingsView: View {
                 }
                 .disabled(reduceTransparency)
                 .opacity(reduceTransparency ? 0.4 : 1)
+            }
+
+            OrgSettingsRow(
+                title: "Position und Breite des Aufnahmefensters",
+                detail: recorderPlacementIsCustom
+                    ? "Von Ihnen angepasst. Undertone merkt sich Position und Breite."
+                    : "Mittig, Breite passend zum Bildschirm.",
+                info: "Das Aufnahmefenster lässt sich mit der Maus nach links oder rechts schieben. Am linken oder rechten Rand ziehen ändert die Breite. Ohne Anpassung sitzt es mittig und ist auf einem großen Monitor etwas breiter, auf dem MacBook schmaler."
+            ) {
+                Button("Zurücksetzen") { OrgRecorderLayout.resetPlacement() }
+                    .disabled(!recorderPlacementIsCustom)
             }
 
             OrgSettingsRow(
@@ -273,6 +285,10 @@ struct OrgSettingsView: View {
                 }
             }
         }
+    }
+
+    private var recorderPlacementIsCustom: Bool {
+        recorderUserWidth > 0 || recorderCenterFraction >= 0
     }
 
     private var recorderTransparencyText: String {

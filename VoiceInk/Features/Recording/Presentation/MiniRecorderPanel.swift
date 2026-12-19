@@ -14,7 +14,23 @@ final class MiniRecorderPanel: NSPanel {
             defer: false
         )
         configurePanel()
+        if OrgEdition.isEnabled {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(panelDidMove),
+                name: NSWindow.didMoveNotification,
+                object: self
+            )
+        }
     }
+
+    @objc private func panelDidMove(_ notification: Notification) {
+        guard !isPlacingProgrammatically, let screen else { return }
+        OrgRecorderLayout.rememberPosition(of: frame, on: screen)
+    }
+
+    /// True while `show` places the window, so only moves by the user are remembered.
+    private var isPlacingProgrammatically = false
 
     private func configurePanel() {
         isFloatingPanel = true
@@ -36,13 +52,16 @@ final class MiniRecorderPanel: NSPanel {
         screen: NSScreen? = nil
     ) -> NSRect? {
         guard let screen = screen ?? RecorderScreenResolver.resolve() else { return nil }
-        // Undertone: the recorder panel scales with the screen width (see `OrgRecorderLayout`).
-        let size = size ?? (OrgEdition.isEnabled
-            ? OrgRecorderLayout.windowSize(for: screen)
-            : NSSize(width: 540, height: 430))
 
         // Host stays large enough for assistant output; SwiftUI controls the visible mini width.
         let padding: CGFloat = 24
+
+        // Undertone: width follows the screen (or the user's choice), position is remembered
+        // (see `OrgRecorderLayout`).
+        if size == nil && OrgEdition.isEnabled {
+            return OrgRecorderLayout.windowFrame(on: screen, bottomPadding: padding)
+        }
+        let size = size ?? NSSize(width: 540, height: 430)
 
         let visibleFrame = screen.visibleFrame
         let centerX = visibleFrame.midX
@@ -64,8 +83,10 @@ final class MiniRecorderPanel: NSPanel {
             return false
         }
 
+        isPlacingProgrammatically = true
         setFrame(metrics, display: true)
         orderFrontRegardless()
+        isPlacingProgrammatically = false
 
         logger.notice(
             "Mini panel frame=\(NSStringFromRect(self.frame), privacy: .public) screens=\(NSScreen.screens.count, privacy: .public) onActiveSpace=\(self.isOnActiveSpace, privacy: .public)"
@@ -74,6 +95,7 @@ final class MiniRecorderPanel: NSPanel {
     }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         logger.debug("Mini panel deallocated")
     }
 }
