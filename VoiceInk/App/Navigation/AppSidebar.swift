@@ -19,22 +19,7 @@ struct AppSidebar: View {
     @ViewBuilder
     private var sidebarContent: some View {
         if OrgEdition.isEnabled {
-            // Two groups directly below each other (Superwhisper-like), roomier spacing.
-            VStack(alignment: .leading, spacing: 0) {
-                sidebarSection(ViewType.primaryItems)
-                    .padding(.top, 14)
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.07))
-                    .frame(height: 1)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
-
-                sidebarSection(ViewType.secondaryItems)
-
-                Spacer(minLength: 16)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            OrgSidebarContent(selectedView: $selectedView)
         } else {
             VStack(spacing: 0) {
                 sidebarSection(ViewType.primaryItems)
@@ -50,13 +35,24 @@ struct AppSidebar: View {
     }
 
     private var sidebarBackground: some View {
-        VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-            .ignoresSafeArea(.container, edges: .top)
+        ZStack {
+            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+            if OrgEdition.isEnabled {
+                // Darker glass like the recorder bar, with a faint glow of the accent at the bottom.
+                Color(red: 0.05, green: 0.05, blue: 0.09).opacity(0.62)
+                LinearGradient(
+                    colors: [Color.clear, OrgAccent.violet.opacity(0.10), OrgAccent.teal.opacity(0.06)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        }
+        .ignoresSafeArea(.container, edges: .top)
     }
 
     private var sidebarDivider: some View {
         Rectangle()
-            .fill(AppTheme.Border.control.opacity(0.55))
+            .fill(OrgEdition.isEnabled ? Color.white.opacity(0.07) : AppTheme.Border.control.opacity(0.55))
             .frame(width: 1)
             .ignoresSafeArea(.container, edges: .top)
     }
@@ -272,5 +268,168 @@ private struct SidebarIconTile: View {
                 .shadow(color: Color.black.opacity(0.16), radius: 0.5, y: 0.5)
         }
         .frame(width: 24, height: 24)
+    }
+}
+
+// MARK: - Organisation build sidebar
+
+/// Sidebar of the organisation build in the style of the recorder bar: brand on top, items with
+/// gradient badges, a sliding gradient highlight for the selected page and a hover glow.
+private struct OrgSidebarContent: View {
+    @Binding var selectedView: ViewType
+    @Namespace private var namespace
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            brand
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+                .padding(.bottom, 18)
+
+            section(ViewType.primaryItems)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.07))
+                .frame(height: 1)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+
+            section(ViewType.secondaryItems)
+
+            Spacer(minLength: 16)
+
+            footer
+                .padding(.horizontal, 18)
+                .padding(.bottom, 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var brand: some View {
+        HStack(spacing: 10) {
+            OrgIconBadge(systemName: "waveform", size: 28)
+            Text("Undertone")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+        }
+    }
+
+    private func section(_ items: [ViewType]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(items) { viewType in
+                OrgSidebarItem(
+                    viewType: viewType,
+                    isSelected: selectedView == viewType,
+                    namespace: namespace
+                ) {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
+                        selectedView = viewType
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            OrgSidebarWaveLine()
+                .frame(height: 14)
+            Text("Alles bleibt auf diesem Mac")
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.4))
+        }
+    }
+}
+
+private struct OrgSidebarItem: View {
+    let viewType: ViewType
+    let isSelected: Bool
+    let namespace: Namespace.ID
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                Image(systemName: viewType.icon)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundColor(.white.opacity(isSelected ? 1 : 0.72))
+                    .frame(width: 26, height: 26)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(isSelected ? AnyShapeStyle(OrgAccent.diagonalGradient) : AnyShapeStyle(Color.white.opacity(isHovering ? 0.12 : 0.07)))
+                    )
+                    .shadow(color: isSelected ? OrgAccent.blue.opacity(0.4) : .clear, radius: 6, y: 2)
+
+                Text(viewType.title)
+                    .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
+                    .foregroundColor(.white.opacity(isSelected ? 1 : 0.74))
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 10)
+            .frame(height: 40)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [OrgAccent.violet.opacity(0.28), OrgAccent.blue.opacity(0.16)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                        )
+                        .matchedGeometryEffect(id: "selection", in: namespace)
+                } else if isHovering {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.white.opacity(0.05))
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering }
+        }
+        .help(viewType.title)
+        .accessibilityLabel(viewType.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Thin static gradient waveform as a quiet signature at the bottom of the sidebar.
+private struct OrgSidebarWaveLine: View {
+    var body: some View {
+        Canvas { graphics, size in
+            let barWidth: CGFloat = 2
+            let spacing: CGFloat = 2
+            let step = barWidth + spacing
+            let count = max(1, Int((size.width + spacing) / step))
+            var bars = Path()
+            for index in 0..<count {
+                let x = Double(index)
+                let level = 0.25 + 0.75 * abs(sin(x * 0.45) * cos(x * 0.17))
+                let height = max(2, CGFloat(level) * size.height)
+                let rect = CGRect(x: CGFloat(index) * step, y: (size.height - height) / 2, width: barWidth, height: height)
+                bars.addRoundedRect(in: rect, cornerSize: CGSize(width: 1, height: 1))
+            }
+            graphics.fill(
+                bars,
+                with: .linearGradient(
+                    Gradient(colors: [OrgAccent.violet, OrgAccent.blue, OrgAccent.teal]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: size.width, y: 0)
+                )
+            )
+        }
+        .opacity(0.55)
     }
 }
