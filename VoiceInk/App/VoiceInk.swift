@@ -340,6 +340,9 @@ struct VoiceInkApp: App {
 
                             if !OrgEdition.isEnabled {
                                 GitHubStarPromptCoordinator.shared.scheduleIfNeeded(modelContainer: container)
+                            } else {
+                                // Undertone: guided tour (first start) or "Neu in dieser Version".
+                                OrgGuidance.shared.presentLaunchGuidanceIfNeeded()
                             }
 
                             // Run due audio-only cleanup and schedule future checks when transcript cleanup is not managing retention.

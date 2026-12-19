@@ -98,14 +98,18 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
 
     var body: some View {
         if OrgEdition.isEnabled && !hasAssistantResponse {
-            OrgRecorderView(
-                recordingState: stateProvider.recordingState,
-                partialTranscript: stateProvider.partialTranscript,
-                showLiveTranscript: showLiveTranscript,
-                audioMeterProvider: recorder.audioMeterSnapshot,
-                onStop: onRecordButtonTapped,
-                onCancel: onCloseTapped
-            )
+            VStack(spacing: 10) {
+                // Undertone: tip in the moment (e.g. "tap twice" while holding the key for long).
+                OrgRecorderHintHost(recordingState: stateProvider.recordingState)
+                OrgRecorderView(
+                    recordingState: stateProvider.recordingState,
+                    partialTranscript: stateProvider.partialTranscript,
+                    showLiveTranscript: showLiveTranscript,
+                    audioMeterProvider: recorder.audioMeterSnapshot,
+                    onStop: onRecordButtonTapped,
+                    onCancel: onCloseTapped
+                )
+            }
             .gesture(WindowDragGesture())
             .allowsWindowActivationEvents()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
