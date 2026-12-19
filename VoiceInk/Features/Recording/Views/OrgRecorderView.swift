@@ -201,7 +201,7 @@ enum OrgRecorderLayout {
     static let windowHeight: CGFloat = 460
 
     static let transparencyKey = "OrgRecorderTransparency"
-    static let defaultTransparency: Double = 0.2
+    static let defaultTransparency: Double = 0.5
     static let maxTransparency: Double = 0.6
 
     /// Panel width chosen by the user; 0 or missing means automatic.
