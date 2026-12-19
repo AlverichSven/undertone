@@ -32,10 +32,14 @@ final class MiniRecorderPanel: NSPanel {
     /// Returns `nil` when there is no screen at all, so callers can skip showing the panel
     /// instead of placing it at the global origin.
     static func calculateWindowMetrics(
-        size: NSSize = OrgEdition.isEnabled ? NSSize(width: 860, height: 460) : NSSize(width: 540, height: 430),
+        size: NSSize? = nil,
         screen: NSScreen? = nil
     ) -> NSRect? {
         guard let screen = screen ?? RecorderScreenResolver.resolve() else { return nil }
+        // Undertone: the recorder panel scales with the screen width (see `OrgRecorderLayout`).
+        let size = size ?? (OrgEdition.isEnabled
+            ? OrgRecorderLayout.windowSize(for: screen)
+            : NSSize(width: 540, height: 430))
 
         // Host stays large enough for assistant output; SwiftUI controls the visible mini width.
         let padding: CGFloat = 24

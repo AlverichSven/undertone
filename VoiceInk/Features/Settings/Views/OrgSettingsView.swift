@@ -22,6 +22,8 @@ struct OrgSettingsView: View {
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
     @AppStorage("clipboardRestoreDelay") private var clipboardRestoreDelay = 1.0
     @AppStorage(OrgContinuousRecording.rewriteEnabledKey) private var continuousRewriteEnabled = true
+    @AppStorage(OrgRecorderLayout.transparencyKey) private var recorderTransparency = OrgRecorderLayout.defaultTransparency
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var cancelRecordingShortcutRecorderResetID = 0
 
     private static let defaultCancelRecordingShortcut = Shortcut.key(
@@ -208,6 +210,28 @@ struct OrgSettingsView: View {
             }
 
             OrgSettingsRow(
+                title: "Durchsichtigkeit des Aufnahmefensters",
+                detail: reduceTransparency
+                    ? "Aus, weil in den Systemeinstellungen „Transparenz reduzieren“ eingeschaltet ist."
+                    : (recorderTransparency < 0.01
+                        ? "Das Aufnahmefenster ist undurchsichtig."
+                        : "Was hinter dem Aufnahmefenster liegt, scheint zu \(recorderTransparencyText) durch."),
+                info: "Die Breite des Aufnahmefensters richtet sich nach Ihrem Bildschirm: auf einem großen Monitor etwas breiter, auf dem MacBook schmaler."
+            ) {
+                HStack(spacing: 10) {
+                    Slider(value: $recorderTransparency, in: 0...OrgRecorderLayout.maxTransparency, step: 0.05)
+                        .controlSize(.small)
+                        .frame(width: 140)
+                    Text(recorderTransparencyText)
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundColor(.white.opacity(0.6))
+                        .frame(width: 36, alignment: .trailing)
+                }
+                .disabled(reduceTransparency)
+                .opacity(reduceTransparency ? 0.4 : 1)
+            }
+
+            OrgSettingsRow(
                 title: "Zwischenablage wiederherstellen",
                 detail: restoreClipboardAfterPaste
                     ? "Ihr vorheriger Inhalt kommt nach \(clipboardDelayText) zurück."
@@ -249,6 +273,10 @@ struct OrgSettingsView: View {
                 }
             }
         }
+    }
+
+    private var recorderTransparencyText: String {
+        "\(Int((OrgRecorderLayout.clampedTransparency(recorderTransparency) * 100).rounded())) %"
     }
 
     private var clipboardDelayText: String {

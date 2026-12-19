@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Recorder panel of the organisation build (Undertone).
@@ -14,7 +15,9 @@ struct OrgRecorderView: View {
     let onCancel: () -> Void
     @ObservedObject var continuous = OrgContinuousRecording.shared
 
-    static let panelWidth: CGFloat = 780
+    @AppStorage(OrgRecorderLayout.transparencyKey) private var transparency = OrgRecorderLayout.defaultTransparency
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     private let cornerRadius: CGFloat = 18
     private let barHeight: CGFloat = 54
 
@@ -43,12 +46,15 @@ struct OrgRecorderView: View {
             textArea
             bottomBar
         }
-        .frame(width: Self.panelWidth)
+        // The host window is sized to the screen (see `OrgRecorderLayout`); the panel fills it
+        // minus room for the shadow.
+        .frame(maxWidth: .infinity)
         .background(
             ZStack {
                 VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
                 Color(red: 0.05, green: 0.05, blue: 0.09).opacity(0.72)
             }
+            .opacity(1 - effectiveTransparency)
         )
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
@@ -63,8 +69,14 @@ struct OrgRecorderView: View {
                 )
         )
         .shadow(color: .black.opacity(0.4), radius: 22, y: 10)
+        .padding(.horizontal, OrgRecorderLayout.horizontalMargin)
         .padding(.bottom, 6)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// With "Reduce transparency" switched on in macOS, the panel stays fully opaque.
+    private var effectiveTransparency: Double {
+        reduceTransparency ? 0 : OrgRecorderLayout.clampedTransparency(transparency)
     }
 
     // MARK: - Text
@@ -162,6 +174,36 @@ struct OrgRecorderView: View {
         default:
             OrgStaticWaveView(color: .white)
         }
+    }
+}
+
+/// Size and transparency of the Undertone recorder panel.
+enum OrgRecorderLayout {
+    /// Share of the usable screen width the panel takes, within `minWidth`...`maxWidth`.
+    static let widthFraction: CGFloat = 0.4
+    static let minWidth: CGFloat = 520
+    static let maxWidth: CGFloat = 860
+    /// Room on each side of the panel inside its window, for the shadow.
+    static let horizontalMargin: CGFloat = 40
+    static let windowHeight: CGFloat = 460
+
+    static let transparencyKey = "OrgRecorderTransparency"
+    static let defaultTransparency: Double = 0.2
+    static let maxTransparency: Double = 0.6
+
+    static func panelWidth(forVisibleWidth visibleWidth: CGFloat) -> CGFloat {
+        min(max(visibleWidth * widthFraction, minWidth), maxWidth)
+    }
+
+    static func windowSize(for screen: NSScreen) -> NSSize {
+        NSSize(
+            width: panelWidth(forVisibleWidth: screen.visibleFrame.width) + 2 * horizontalMargin,
+            height: windowHeight
+        )
+    }
+
+    static func clampedTransparency(_ value: Double) -> Double {
+        min(max(value, 0), maxTransparency)
     }
 }
 
