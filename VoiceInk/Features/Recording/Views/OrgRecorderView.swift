@@ -3,7 +3,7 @@ import SwiftUI
 /// Recorder panel of the organisation build (Undertone).
 ///
 /// Wide, dark glass panel: live text on top (larger type, grows up to about five lines),
-/// a darker bar below with mode label, a small gradient waveform and Stop / Cancel hints.
+/// a darker bar below with mode label, a gradient waveform across the full width and Stop / Cancel hints.
 /// Only used when `OrgEdition.isEnabled`; the upstream mini recorder stays unchanged.
 struct OrgRecorderView: View {
     let recordingState: RecordingState
@@ -15,8 +15,6 @@ struct OrgRecorderView: View {
     @ObservedObject var continuous = OrgContinuousRecording.shared
 
     static let panelWidth: CGFloat = 780
-    /// About 300 pt wide waveform in the bottom bar.
-    private static let waveBarCount = 64
     private let cornerRadius: CGFloat = 18
     private let barHeight: CGFloat = 54
 
@@ -104,12 +102,10 @@ struct OrgRecorderView: View {
                 )
             }
 
-            Spacer(minLength: 8)
-
+            // The waveform fills all space between the buttons, so it sits flush with them.
             statusIndicator
+                .frame(maxWidth: .infinity)
                 .frame(height: 38)
-
-            Spacer(minLength: 8)
 
             OrgIconButton(systemName: "stop.fill", help: "Beenden und einfügen (Enter)", action: onStop)
                 .disabled(recordingState != .recording)
@@ -145,12 +141,11 @@ struct OrgRecorderView: View {
     private var statusIndicator: some View {
         switch recordingState {
         case .recording where continuous.isPaused:
-            StaticVisualizer(barCount: Self.waveBarCount, barWidth: 3, barSpacing: 2.5, color: .white)
+            OrgStaticWaveView(color: .white)
                 .opacity(0.5)
         case .recording:
             OrgWaveformView(
                 audioMeterProvider: audioMeterProvider,
-                barCount: Self.waveBarCount,
                 barWidth: 3,
                 barSpacing: 2.5,
                 maxHeight: 38
@@ -165,7 +160,7 @@ struct OrgRecorderView: View {
                     .foregroundColor(.white.opacity(0.8))
             }
         default:
-            StaticVisualizer(barCount: Self.waveBarCount, barWidth: 3, barSpacing: 2.5, color: .white)
+            OrgStaticWaveView(color: .white)
         }
     }
 }

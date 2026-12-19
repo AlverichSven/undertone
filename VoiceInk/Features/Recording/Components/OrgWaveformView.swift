@@ -7,11 +7,13 @@ import SwiftUI
 /// smoothly between samples; older values fade out to the left. Colours run violet, blue, teal.
 struct OrgWaveformView: View {
     let audioMeterProvider: () -> AudioMeter
-    var barCount: Int = 56
     var barWidth: CGFloat = 3
     var barSpacing: CGFloat = 2.5
     var maxHeight: CGFloat = 36
     var minHeight: CGFloat = 3
+
+    /// History kept for the widest possible band; the view shows as many bars as fit its width.
+    private static let maxSlots = 256
 
     @StateObject private var history = OrgWaveHistory()
 
@@ -25,10 +27,12 @@ struct OrgWaveformView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
             // Sample on the frames the timeline renders; `levels` is plain storage, so this
             // does not invalidate the view.
-            let levels = history.tick(audioMeterProvider(), at: context.date, slots: barCount + 1)
+            let levels = history.tick(audioMeterProvider(), at: context.date, slots: Self.maxSlots)
             let progress = history.progress(at: context.date)
             Canvas { graphics, size in
                 let step = barWidth + barSpacing
+                // As many bars as fit the available width, so the band fills the bar edge to edge.
+                let barCount = max(1, min(Self.maxSlots - 1, Int((size.width + barSpacing) / step)))
                 let totalWidth = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barSpacing
                 let originX = (size.width - totalWidth) / 2
                 let midY = size.height / 2
@@ -42,8 +46,8 @@ struct OrgWaveformView: View {
                     let level = age < levels.count ? levels[age] : 0
                     let x = originX + CGFloat(index) * step - shift
                     let t = Double(max(0, min(1, (x - originX) / max(totalWidth, 1))))
-                    // Older values fade out to the left; a soft edge on the right.
-                    let fade = min(1, t * 2.2) * min(1, (1 - t) * 12 + 0.25)
+                    // Oldest values fade out over the left edge only; a soft edge on the right.
+                    let fade = min(1, t * 8) * min(1, (1 - t) * 30 + 0.25)
                     let height = max(minHeight, minHeight + CGFloat(level) * (maxHeight - minHeight))
                     let rect = CGRect(x: x, y: midY - height / 2, width: barWidth, height: height)
                     graphics.fill(
@@ -53,10 +57,8 @@ struct OrgWaveformView: View {
                 }
             }
         }
-        .frame(
-            width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barSpacing,
-            height: maxHeight
-        )
+        .frame(maxWidth: .infinity)
+        .frame(height: maxHeight)
     }
 
     private static func color(at t: Double) -> Color {
@@ -74,7 +76,7 @@ struct OrgWaveformView: View {
 /// Smoothed history of the voice level (0...1), newest first.
 @MainActor
 final class OrgWaveHistory: ObservableObject {
-    /// Samples per second: with 56 bars the band shows about the last three seconds.
+    /// Samples per second: with about 120 bars the band shows roughly the last six to seven seconds.
     static let sampleRate: Double = 18
 
     private(set) var levels: [Double] = []
@@ -113,5 +115,29 @@ final class OrgWaveHistory: ObservableObject {
         let jitter = Double.random(in: 0.82...1.0)
         levels.insert(smoothed * jitter, at: 0)
         if levels.count > slots { levels.removeLast(levels.count - slots) }
+    }
+}
+
+/// Resting band of the organisation build: small flat bars across the full available width,
+/// matching the running waveform, so nothing jumps between states.
+struct OrgStaticWaveView: View {
+    var barWidth: CGFloat = 3
+    var barSpacing: CGFloat = 2.5
+    var barHeight: CGFloat = 4
+    var color: Color = .white
+
+    var body: some View {
+        Canvas { graphics, size in
+            let step = barWidth + barSpacing
+            let barCount = max(1, Int((size.width + barSpacing) / step))
+            let totalWidth = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barSpacing
+            let originX = (size.width - totalWidth) / 2
+            let y = (size.height - barHeight) / 2
+            for index in 0..<barCount {
+                let rect = CGRect(x: originX + CGFloat(index) * step, y: y, width: barWidth, height: barHeight)
+                graphics.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color.opacity(0.5)))
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
