@@ -57,6 +57,10 @@ Beides lässt sich in den Einstellungen unter **Sprachbefehle** einzeln abschalt
   in den Telefonmodus wechselt.
 - **Letztes Diktat erneut einfügen:** ⌃⌥V oder Menüleiste.
 - **Englisch diktieren:** Sprache Deutsch, Englisch oder Automatisch, auch schnell über die Menüleiste.
+- **Daueraufnahme (ab 1.2):** Diktiertaste zweimal kurz tippen, Undertone hört zu, bis die Taste einmal gedrückt
+  wird. Im Aufnahmefenster lässt sich die Aufnahme pausieren und fortsetzen. Längere Daueraufnahmen überarbeitet
+  auf Wunsch Apples Sprachmodell direkt auf dem Mac (Grammatik, Satzbau, Wiederholungen); die gesprochene Fassung
+  bleibt im Verlauf.
 
 Alles lässt sich in den Einstellungen einzeln abschalten.
 
@@ -68,7 +72,8 @@ Antworten zu Installation, Diktiertaste, Live-Text, Zwischenablage, Meetings und
 
 ![Ton und Text bleiben auf dem Mac](docs/undertone/privacy.png)
 
-- Keine Cloud-Transkription, keine KI-Nachbearbeitung, keine Ankündigungen, kein Auto-Update.
+- Keine Cloud-Transkription, keine Cloud-KI, keine Ankündigungen, kein Auto-Update. Die optionale Überarbeitung
+  von Daueraufnahmen nutzt Apples Sprachmodell auf dem Mac (Apple Intelligence), ohne Cloud.
 - Keine Netzverbindungen im Normalbetrieb. Das Sprachmodell wird beim ersten Start aus der App an
   seinen Platz kopiert.
 - Verlauf und Statistik liegen nur lokal unter `~/Library/Application Support/com.undertone.app`.

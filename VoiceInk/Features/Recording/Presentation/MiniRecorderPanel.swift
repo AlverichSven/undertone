@@ -32,7 +32,7 @@ final class MiniRecorderPanel: NSPanel {
     /// Returns `nil` when there is no screen at all, so callers can skip showing the panel
     /// instead of placing it at the global origin.
     static func calculateWindowMetrics(
-        size: NSSize = OrgEdition.isEnabled ? NSSize(width: 720, height: 460) : NSSize(width: 540, height: 430),
+        size: NSSize = OrgEdition.isEnabled ? NSSize(width: 860, height: 460) : NSSize(width: 540, height: 430),
         screen: NSScreen? = nil
     ) -> NSRect? {
         guard let screen = screen ?? RecorderScreenResolver.resolve() else { return nil }

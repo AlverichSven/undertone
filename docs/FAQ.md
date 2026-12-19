@@ -34,6 +34,22 @@ hinzufügen (Benutzerordner → Programme → Undertone), Undertone neu starten.
 auf 1.1.1 (Wechsel auf die Apple-Signatur); bei späteren Updates bleiben die Freigaben erhalten. Ohne Admin-Rechte
 fragt macOS dabei nach einem Administrator-Passwort.
 
+**Wie starte ich eine längere Aufnahme, ohne die Taste die ganze Zeit zu halten?**
+Diktiertaste **zweimal kurz tippen**: Die Daueraufnahme läuft, bis Sie die Taste **einmal** drücken; dann wird der
+Text eingefügt. Kommt jemand ins Büro, hält **„Pause“** im Aufnahmefenster die Aufnahme an, **„Weiter“** setzt sie
+fort. Gedrückt halten diktiert wie gewohnt.
+
+**Warum sieht der Text nach einer Daueraufnahme anders aus, als ich ihn gesprochen habe?**
+Längere Daueraufnahmen (ab etwa 25 Wörtern) überarbeitet Apples Sprachmodell direkt auf dem Mac: Grammatik, Satzbau,
+Wiederholungen. Inhalt, Namen und Ticketnummern bleiben. Die gesprochene Fassung steht im Verlauf, und **⌃⌥V** fügt
+sie ein. Abschalten: Einstellungen → Daueraufnahme → „Text der Daueraufnahme überarbeiten“. Voraussetzung ist
+Apple Intelligence (Systemeinstellungen → Apple Intelligence & Siri); ist es aus, fügt Undertone den Text
+unverändert ein.
+
+**Beim zweimaligen Tippen startet zusätzlich das Diktat von macOS.**
+Systemeinstellungen → Tastatur → Diktieren → Kurzbefehl auf **Aus** stellen (oder das Diktieren von macOS
+ausschalten). Undertone braucht es nicht.
+
 **Warum kommt der Live-Text in kleinen Blöcken?**
 Das Sprachmodell wertet das Gesprochene etwa einmal pro Sekunde aus und bestätigt ein Wort erst, wenn es mehrfach
 gleich erkannt wurde. Undertone blendet neue Wörter einzeln ein, damit es flüssiger wirkt. Maßgeblich ist der Text,

@@ -83,6 +83,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
     func configure(engine: VoiceInkEngine, recorder: Recorder) {
         self.engine = engine
         self.recorder = recorder
+        OrgContinuousRecording.shared.configure(recorder: recorder)
         setupNotifications()
     }
 
@@ -108,7 +109,12 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
                     },
                     onCloseTapped: { [weak self] in
                         Task { @MainActor in
-                            await self?.dismissRecorderPanel()
+                            // Undertone: the panel's cancel button discards the recording.
+                            if OrgEdition.isEnabled {
+                                await self?.cancelRecording()
+                            } else {
+                                await self?.dismissRecorderPanel()
+                            }
                         }
                     },
                     onAssistantFollowUp: { [weak engine] text in
@@ -132,7 +138,12 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
                     },
                     onCloseTapped: { [weak self] in
                         Task { @MainActor in
-                            await self?.dismissRecorderPanel()
+                            // Undertone: the panel's cancel button discards the recording.
+                            if OrgEdition.isEnabled {
+                                await self?.cancelRecording()
+                            } else {
+                                await self?.dismissRecorderPanel()
+                            }
                         }
                     },
                     onAssistantFollowUp: { [weak engine] text in
@@ -261,6 +272,12 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
             return
         }
         await engine.toggleRecord(sendAfterPaste: true)
+    }
+
+    /// Undertone: ends the recording and pastes the text (Return in the recorder panel).
+    func finishRecording() async {
+        guard isRecorderPanelVisible, let engine, engine.recordingState == .recording else { return }
+        await engine.toggleRecord()
     }
 
     func finishHeldShortcutRecording() {

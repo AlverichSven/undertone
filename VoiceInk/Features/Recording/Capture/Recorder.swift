@@ -31,6 +31,16 @@ class Recorder: NSObject, ObservableObject {
         didSet { recorder?.onAudioChunk = onAudioChunk }
     }
 
+    /// Undertone: pause during a continuous recording. Audio is dropped while paused; the
+    /// recording file and live transcription continue seamlessly after resuming.
+    var isPaused: Bool {
+        get { recorder?.isCapturePaused ?? false }
+        set {
+            recorder?.isCapturePaused = newValue
+            resetAudioMeter()
+        }
+    }
+
     enum RecorderError: Error {
         case couldNotStartRecording
         case noUsableMicrophone(internalMicrophoneBlockedByClosedLid: Bool)

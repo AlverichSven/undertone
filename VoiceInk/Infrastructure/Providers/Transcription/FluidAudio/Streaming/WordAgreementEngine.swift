@@ -38,8 +38,10 @@ struct TimedWord {
 }
 
 struct AgreementConfig {
-    var transcribeIntervalSeconds: Double = 1.0
-    var tokenConfirmationsNeeded: Int = 3
+    // Undertone: decode twice as often so live text appears sooner; one more agreement keeps
+    // the confirmation window (and thus accuracy) at about two seconds.
+    var transcribeIntervalSeconds: Double = OrgEdition.isEnabled ? 0.5 : 1.0
+    var tokenConfirmationsNeeded: Int = OrgEdition.isEnabled ? 4 : 3
     var minWordsToConfirm: Int = 5
     // Passes below this threshold are shown as hypothesis but don't count toward confirmation.
     var minPassConfidence: Float = 0.15

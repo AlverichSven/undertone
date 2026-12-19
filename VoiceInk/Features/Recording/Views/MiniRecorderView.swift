@@ -103,7 +103,8 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 partialTranscript: stateProvider.partialTranscript,
                 showLiveTranscript: showLiveTranscript,
                 audioMeterProvider: recorder.audioMeterSnapshot,
-                onStop: onRecordButtonTapped
+                onStop: onRecordButtonTapped,
+                onCancel: onCloseTapped
             )
             .gesture(WindowDragGesture())
             .allowsWindowActivationEvents()

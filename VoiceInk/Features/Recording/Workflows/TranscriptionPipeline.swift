@@ -62,6 +62,7 @@ class TranscriptionPipeline {
         cancelContextCapture: () -> Void = {},
         outputConfiguration: @escaping () -> OutputRuntimeConfiguration,
         sendAfterPaste: Bool = false,
+        revision: OrgBackgroundRevision? = nil,
         onStateChange: @escaping (RecordingState) -> Void,
         shouldCancel: () -> Bool,
         onCancel: @escaping () async -> Void,
@@ -120,6 +121,7 @@ class TranscriptionPipeline {
                     context: transcriptionConfiguration.requestContext.withVocabulary(transcriptionVocabulary)
                 )
             }
+            let rawTranscript = text
             let vocabulary = vocabularyPreparation.finish()
             text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
@@ -177,6 +179,27 @@ class TranscriptionPipeline {
             transcription.modeName = modeMetadata.name
             transcription.modeEmoji = modeMetadata.emoji
             finalText = cleanedText
+
+            // Undertone: continuous recordings are revised by Apple's on-device model. The spoken
+            // version stays in `text` (history, "paste last dictation"); the revision goes into
+            // `enhancedText` and is what gets pasted. Without the model the spoken text is pasted.
+            if let revision, !assistant.isFollowUp, OrgTextRewriter.isAvailable,
+                WordCounter.count(in: cleanedText) >= OrgTextRewriter.minimumWordCount
+            {
+                onStateChange(.enhancing)
+                let rewriteStart = Date()
+                if let revised = await revision.revisedText(finalRaw: rawTranscript, processed: cleanedText) {
+                    if shouldCancel() {
+                        await finishCanceledTranscription()
+                        return
+                    }
+                    transcription.enhancedText = revised
+                    transcription.aiEnhancementModelName = OrgTextRewriter.modelDisplayName
+                    transcription.promptName = OrgTextRewriter.promptDisplayName
+                    transcription.enhancementDuration = Date().timeIntervalSince(rewriteStart)
+                    finalText = revised
+                }
+            }
 
             if !assistant.isFollowUp {
                 let shouldRespondInRecorder =
@@ -340,6 +363,26 @@ class TranscriptionPipeline {
         )
 
         saveTranscriptionAndPostCompletion()
+    }
+
+    /// Undertone: prepares a section of a continuous recording like `run` prepares the final text
+    /// (same steps, same order), so the section revised while recording reads like the final text.
+    static func prepareSectionForRevision(
+        _ raw: String,
+        language: String,
+        vocabulary: RecordingVocabulary,
+        modelContext: ModelContext
+    ) async -> String {
+        var text = TranscriptionOutputFilter.filter(raw, language: language)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        text = OrgFillerWords.removeRepeatedWords(text, language: language)
+        text = OrgCompanyDictionary.shared.applyProjectKeys(text)
+        text = (try? await vocabulary.correctTranscription(text)) ?? text
+        // Paragraphs are set on the joined revision (OrgBackgroundRevision), not per section.
+        text = OrgCompanyDictionary.shared.applyReplacements(text)
+        text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+        text = OrgVoiceCommands.apply(text, language: language)
+        return text
     }
 
     private func metadata(for mode: ModeConfig?) -> (name: String?, emoji: String?) {

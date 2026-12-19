@@ -365,6 +365,14 @@ final class RecordingShortcutModeHandler {
     private let hybridPressThreshold: TimeInterval = 0.5
     private let doubleTapThreshold: TimeInterval = 0.7
 
+    // Undertone: in push-to-talk, a short tap waits briefly for a second tap; two taps turn the
+    // running recording into a continuous one, a single press then ends it.
+    private let orgTapThreshold: TimeInterval = 0.35
+    private let orgSecondTapWindow: TimeInterval = 0.4
+    private var orgTapPending = false
+    private var orgTapTask: Task<Void, Never>?
+    private var orgSuppressNextRelease = false
+
     init(
         canHandleShortcutAction: @escaping @MainActor () -> Bool,
         isRecorderVisible: @escaping @MainActor () -> Bool,
@@ -395,6 +403,14 @@ final class RecordingShortcutModeHandler {
         activeShortcutCanCancelAccidentalStart = false
         activeShortcutIsDoubleTap = false
         clearPendingDoubleTaps()
+        clearOrgTapState()
+    }
+
+    private func clearOrgTapState() {
+        orgTapPending = false
+        orgTapTask?.cancel()
+        orgTapTask = nil
+        orgSuppressNextRelease = false
     }
 
     func clearPendingDoubleTaps() {
@@ -518,6 +534,35 @@ final class RecordingShortcutModeHandler {
             }
 
         case .pushToTalk:
+            if OrgEdition.isEnabled {
+                let continuous = OrgContinuousRecording.shared
+                if continuous.isActive && isRecorderVisible() {
+                    // A single press ends the continuous recording and pastes the text.
+                    orgSuppressNextRelease = true
+                    guard canHandleShortcutAction() else {
+                        logDecision(action, phase: "down", result: "ignored-engine-state", detail: "mode=continuous")
+                        return
+                    }
+                    logDecision(action, phase: "down", result: "stop-continuous", detail: "mode=pushToTalk")
+                    await toggleRecorderPanel(modeId)
+                    return
+                }
+                if orgTapPending {
+                    // Second tap: keep the recording running as a continuous one.
+                    orgTapPending = false
+                    orgTapTask?.cancel()
+                    orgTapTask = nil
+                    orgSuppressNextRelease = true
+                    let state = recordingState()
+                    if isRecorderVisible() && (state == .starting || state == .recording) {
+                        logDecision(action, phase: "down", result: "start-continuous", detail: "mode=pushToTalk")
+                        continuous.begin()
+                    } else {
+                        logDecision(action, phase: "down", result: "second-tap-ignored", detail: "mode=pushToTalk")
+                    }
+                    return
+                }
+            }
             if !isRecorderVisible() {
                 guard canHandleShortcutAction() else {
                     logDecision(action, phase: "recording", result: "ignored-engine-state")
@@ -562,6 +607,30 @@ final class RecordingShortcutModeHandler {
             logDecision(action, phase: "up", result: "toggle-release", detail: "mode=toggle")
 
         case .pushToTalk:
+            if OrgEdition.isEnabled {
+                if orgSuppressNextRelease {
+                    orgSuppressNextRelease = false
+                    logDecision(action, phase: "up", result: "continuous-release", detail: "mode=pushToTalk")
+                    return
+                }
+                if pressDuration < orgTapThreshold && isRecorderVisible() {
+                    // Short tap: wait for a second tap before deciding.
+                    logDecision(action, phase: "up", result: "waiting-second-tap", detail: "mode=pushToTalk duration=\(String(format: "%.3f", pressDuration))")
+                    orgTapPending = true
+                    orgTapTask?.cancel()
+                    let window = orgSecondTapWindow
+                    orgTapTask = Task { @MainActor [weak self] in
+                        try? await Task.sleep(nanoseconds: UInt64(window * 1_000_000_000))
+                        guard let self, !Task.isCancelled, self.orgTapPending else { return }
+                        self.orgTapPending = false
+                        self.orgTapTask = nil
+                        guard !OrgContinuousRecording.shared.isActive, self.isRecorderVisible() else { return }
+                        self.logDecision(action, phase: "tap", result: "single-tap-discarded", detail: "mode=pushToTalk")
+                        await self.cancelRecording()
+                    }
+                    return
+                }
+            }
             if isRecorderVisible() {
                 guard canHandleShortcutAction() else {
                     logDecision(action, phase: "recording", result: "ignored-engine-state")

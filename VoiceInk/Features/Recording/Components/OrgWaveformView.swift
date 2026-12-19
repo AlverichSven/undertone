@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Waveform of the organisation build (Undertone).
 ///
-/// Unlike the upstream visualizer (all bars follow the current level with a sine wobble), this
-/// keeps a short history of the voice level. The newest value sits in the middle and older values
-/// move outwards to both sides, so speech draws a real, symmetric "voice shape" that flows
-/// outwards. Edges taper off like the README artwork; colours run violet, blue, teal.
+/// A running band like a recorder's level trace: the current voice level enters on the right and
+/// moves to the left, so speech draws its real shape over the last few seconds. The band scrolls
+/// smoothly between samples; older values fade out to the left. Colours run violet, blue, teal.
 struct OrgWaveformView: View {
     let audioMeterProvider: () -> AudioMeter
     var barCount: Int = 56
@@ -23,28 +22,33 @@ struct OrgWaveformView: View {
     ]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-            // Sample the level on every frame the timeline renders (like the upstream
-            // visualizer does); `levels` is plain storage, so this does not invalidate the view.
-            let levels = history.tick(audioMeterProvider(), at: context.date, slots: barCount / 2 + 1)
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
+            // Sample on the frames the timeline renders; `levels` is plain storage, so this
+            // does not invalidate the view.
+            let levels = history.tick(audioMeterProvider(), at: context.date, slots: barCount + 1)
+            let progress = history.progress(at: context.date)
             Canvas { graphics, size in
-                let half = barCount / 2
+                let step = barWidth + barSpacing
                 let totalWidth = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barSpacing
                 let originX = (size.width - totalWidth) / 2
                 let midY = size.height / 2
+                // Shift left by the time since the last sample, so the band glides.
+                let shift = CGFloat(progress) * step
 
-                for index in 0..<barCount {
-                    // Distance from the centre picks the history slot: centre = newest.
-                    let distance = abs(index - half + (index >= half ? 0 : 1))
-                    let level = distance < levels.count ? levels[distance] : 0
-                    let t = Double(index) / Double(max(barCount - 1, 1))
-                    let taper = pow(sin(Double.pi * t), 0.6)
-                    let height = max(minHeight, minHeight + CGFloat(level * taper) * (maxHeight - minHeight))
-                    let x = originX + CGFloat(index) * (barWidth + barSpacing)
+                graphics.clip(to: Path(CGRect(x: originX, y: 0, width: totalWidth, height: size.height)))
+                for index in 0...barCount {
+                    // Rightmost bar = newest sample; one extra bar slides in from the right.
+                    let age = barCount - index
+                    let level = age < levels.count ? levels[age] : 0
+                    let x = originX + CGFloat(index) * step - shift
+                    let t = Double(max(0, min(1, (x - originX) / max(totalWidth, 1))))
+                    // Older values fade out to the left; a soft edge on the right.
+                    let fade = min(1, t * 2.2) * min(1, (1 - t) * 12 + 0.25)
+                    let height = max(minHeight, minHeight + CGFloat(level) * (maxHeight - minHeight))
                     let rect = CGRect(x: x, y: midY - height / 2, width: barWidth, height: height)
                     graphics.fill(
                         Path(roundedRect: rect, cornerRadius: barWidth / 2),
-                        with: .color(Self.color(at: t).opacity(level > 0.02 ? 1.0 : 0.55))
+                        with: .color(Self.color(at: t).opacity((level > 0.02 ? 1.0 : 0.5) * max(0.15, fade)))
                     )
                 }
             }
@@ -67,31 +71,46 @@ struct OrgWaveformView: View {
     }
 }
 
-/// Short, smoothed history of the voice level (0...1), newest first.
+/// Smoothed history of the voice level (0...1), newest first.
 @MainActor
 final class OrgWaveHistory: ObservableObject {
+    /// Samples per second: with 56 bars the band shows about the last three seconds.
+    static let sampleRate: Double = 18
+
     private(set) var levels: [Double] = []
     private var smoothed: Double = 0
+    private var peakHold: Double = 0
 
     private var lastSample = Date.distantPast
 
-    /// Adds a sample at most ~30 times per second and returns the current history.
+    /// Adds a sample at the sample rate and returns the current history.
     func tick(_ meter: AudioMeter, at date: Date, slots: Int) -> [Double] {
-        if date.timeIntervalSince(lastSample) >= 1.0 / 32.0 {
-            lastSample = date
-            push(meter, slots: slots)
+        // Track the loudest moment between samples, so short syllables are not lost.
+        peakHold = max(peakHold, Self.level(of: meter))
+        if date.timeIntervalSince(lastSample) >= 1.0 / Self.sampleRate {
+            lastSample = date.timeIntervalSince(lastSample) > 1 ? date : lastSample.addingTimeInterval(1.0 / Self.sampleRate)
+            push(peakHold, slots: slots)
+            peakHold = 0
         }
         return levels
     }
 
-    func push(_ meter: AudioMeter, slots: Int) {
+    /// 0...1 within the current sample interval, used to scroll smoothly between samples.
+    func progress(at date: Date) -> Double {
+        max(0, min(1, date.timeIntervalSince(lastSample) * Self.sampleRate))
+    }
+
+    private static func level(of meter: AudioMeter) -> Double {
         // Same boost as the upstream visualizer, plus a little peak for livelier shape.
-        let raw = max(0, min(1, pow(meter.averagePower, 0.7) * 0.8 + meter.peakPower * 0.2))
+        max(0, min(1, pow(meter.averagePower, 0.7) * 0.8 + meter.peakPower * 0.2))
+    }
+
+    private func push(_ raw: Double, slots: Int) {
         // Fast attack, slower release: words pop up, pauses settle smoothly.
-        let factor = raw > smoothed ? 0.6 : 0.25
+        let factor = raw > smoothed ? 0.75 : 0.35
         smoothed += (raw - smoothed) * factor
         // Small natural variation so neighbouring bars are not identical.
-        let jitter = Double.random(in: 0.85...1.0)
+        let jitter = Double.random(in: 0.82...1.0)
         levels.insert(smoothed * jitter, at: 0)
         if levels.count > slots { levels.removeLast(levels.count - slots) }
     }

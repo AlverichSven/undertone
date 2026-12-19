@@ -332,10 +332,10 @@ final class OrgWordRevealModel: ObservableObject {
     private var timer: Timer?
     private var settleWork: DispatchWorkItem?
 
-    private static let fastestInterval: TimeInterval = 0.035
-    private static let slowestInterval: TimeInterval = 0.06
-    /// Streaming passes arrive about once per second; reveal a block within this time.
-    private static let blockBudget: TimeInterval = 0.85
+    private static let fastestInterval: TimeInterval = 0.02
+    private static let slowestInterval: TimeInterval = 0.04
+    /// Streaming passes arrive about every half second; reveal a block within this time.
+    private static let blockBudget: TimeInterval = 0.35
 
     func update(target text: String, gradual: Bool) {
         let words = text.split(whereSeparator: \.isWhitespace)

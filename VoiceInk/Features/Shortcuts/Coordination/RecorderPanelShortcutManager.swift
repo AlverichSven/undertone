@@ -126,7 +126,10 @@ final class RecorderPanelShortcutManager: ObservableObject {
             shortcuts[.recorderPanelEscape] = .key(keyCode: UInt16(kVK_Escape), modifierFlags: [])
         }
 
-        if FinishAndSendSettings.selectedKey.isEnabled && recorderUIManager.isActivelyRecording {
+        // Undertone: Return always ends the recording and pastes the text.
+        if (FinishAndSendSettings.selectedKey.isEnabled || OrgEdition.isEnabled)
+            && recorderUIManager.isActivelyRecording
+        {
             shortcuts[.recorderPanelReturn] = .key(keyCode: UInt16(kVK_Return), modifierFlags: [])
         }
 
@@ -177,6 +180,9 @@ final class RecorderPanelShortcutManager: ObservableObject {
             if FinishAndSendSettings.selectedKey.isEnabled {
                 ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=finish-and-send-requested")
                 await recorderUIManager.finishRecordingAndSend()
+            } else if OrgEdition.isEnabled {
+                ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=finish-requested")
+                await recorderUIManager.finishRecording()
             } else {
                 ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=ignored reason=send-key-disabled")
             }

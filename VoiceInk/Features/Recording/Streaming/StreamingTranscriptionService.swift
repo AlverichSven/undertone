@@ -391,6 +391,8 @@ class StreamingTranscriptionService {
                         }
                         if !trimmed.isEmpty {
                             self.committedSegments.append(trimmed)
+                            // Undertone: the continuous recording revises confirmed text while recording.
+                            OrgContinuousRecording.shared.didCommit(trimmed)
                         }
                         // Refresh the live preview so it keeps showing the full running transcript
                         // after a commit (instead of resetting to empty until the next partial).

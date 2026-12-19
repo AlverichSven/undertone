@@ -75,6 +75,18 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private let inputReadIndex = ManagedAtomic<UInt64>(0)
     private let audioProcessingScheduled = ManagedAtomic(false)
     private let recordingActive = ManagedAtomic(false)
+    /// Undertone: while true, captured audio is dropped (neither written nor streamed).
+    private let capturePaused = ManagedAtomic(false)
+
+    /// Undertone: pauses or resumes capture without stopping the audio unit, so a paused
+    /// recording continues seamlessly in the same file and streaming session.
+    var isCapturePaused: Bool {
+        get { capturePaused.load(ordering: .acquiring) }
+        set {
+            capturePaused.store(newValue, ordering: .releasing)
+            if newValue { resetMeters() }
+        }
+    }
     private let renderCallbacksInFlight = ManagedAtomic<UInt32>(0)
     private let droppedInputBuffersBackpressure = ManagedAtomic<UInt64>(0)
     private let droppedInputBuffersCapacity = ManagedAtomic<UInt64>(0)
@@ -159,6 +171,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
     ) throws {
         // Stop any existing recording
         stopRecording()
+        capturePaused.store(false, ordering: .releasing)
 
         try prepare(deviceID: deviceID, selectedInputChannels: selectedInputChannels)
 
@@ -189,6 +202,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         let wasRecording = isRecording
         isRecording = false
         recordingActive.store(false, ordering: .releasing)
+        capturePaused.store(false, ordering: .releasing)
 
         if wasRecording, let unit = audioUnit {
             let stopStatus = AudioOutputUnitStop(unit)
@@ -872,6 +886,11 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
         if status != noErr {
             return status
+        }
+
+        // Undertone: a paused recording keeps the audio unit running but drops the audio.
+        if capturePaused.load(ordering: .relaxed) {
+            return noErr
         }
 
         // Calculate audio meters from input buffer

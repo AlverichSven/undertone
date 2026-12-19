@@ -21,6 +21,7 @@ struct OrgSettingsView: View {
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
     @AppStorage("clipboardRestoreDelay") private var clipboardRestoreDelay = 1.0
+    @AppStorage(OrgContinuousRecording.rewriteEnabledKey) private var continuousRewriteEnabled = true
     @State private var cancelRecordingShortcutRecorderResetID = 0
 
     private static let defaultCancelRecordingShortcut = Shortcut.key(
@@ -145,6 +146,20 @@ struct OrgSettingsView: View {
 
                 Text("Englisch: Sprachbefehle und Smileys sind dann aus. Automatisch: Das Modell erkennt die Sprache selbst. Die Sprache lässt sich auch im Menü der Menüleiste umschalten.")
                     .settingsDescription()
+            }
+
+            OrgSettingsCard(title: "Daueraufnahme") {
+                Text("Taste gedrückt halten: diktieren, solange sie gedrückt ist. Taste zweimal kurz tippen: Daueraufnahme, Undertone hört zu, bis Sie die Taste noch einmal drücken. Währenddessen hält „Pause“ im Aufnahmefenster die Aufnahme an, „Weiter“ setzt sie fort.")
+                    .settingsDescription()
+
+                Toggle("Zusatzfunktion: Text mit Apple Intelligence überarbeiten", isOn: $continuousRewriteEnabled)
+                Text("Standardmäßig eingeschaltet. Apples Sprachmodell glättet Grammatik und Satzbau und streicht Wiederholungen, direkt auf diesem Mac und ohne Cloud. Die Spracherkennung selbst bleibt immer bei Undertones eigenem Modell. Eingefügt wird die Überarbeitung, die gesprochene Fassung bleibt im Verlauf. Kurze Diktate bleiben unverändert. Wer das nicht möchte oder Apple Intelligence nicht hat, schaltet es hier aus; ohne Apple Intelligence wird der Text ohnehin unverändert eingefügt.")
+                    .settingsDescription()
+                if continuousRewriteEnabled, let reason = OrgTextRewriter.unavailableReason {
+                    Label(reason + " Bis dahin wird der Text unverändert eingefügt.", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                }
             }
 
             OrgSettingsCard(title: "Text") {

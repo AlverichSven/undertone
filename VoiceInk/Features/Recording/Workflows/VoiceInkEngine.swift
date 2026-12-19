@@ -202,7 +202,16 @@ class VoiceInkEngine: NSObject, ObservableObject {
             activeRecordingUseCase = .newSession
             activeRecordingStartID = nil
             partialTranscript = ""
+            // Undertone: a continuous recording ends here; remember whether to revise its text.
+            // The stop press often lands while the last word is still being spoken (unlike
+            // push-to-talk, where the key is released after it). Keep recording briefly.
+            let continuous = OrgContinuousRecording.shared
+            let needsPostRoll = continuous.isActive && !continuous.isPaused
             recordingState = .transcribing
+            if needsPostRoll {
+                try? await Task.sleep(nanoseconds: OrgContinuousRecording.stopPostRollNanoseconds)
+            }
+            let revision = continuous.finish()
             await recorder.stopRecording()
 
             guard recordedFile == audioURL else {
@@ -234,7 +243,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
                         session: session,
                         contextStore: contextStore,
                         contextCaptureTasks: contextCaptureTasks,
-                        sendAfterPaste: sendAfterPaste
+                        sendAfterPaste: sendAfterPaste,
+                        revision: revision
                     )
                 } else {
                     await finishActiveRecorderCancellation()
@@ -254,6 +264,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
             activePipelineTranscriptionID = nil
             shouldCancelRecording = false
             partialTranscript = ""
+            OrgContinuousRecording.shared.reset()
             activeRecordingUseCase = recordingUseCase
             clearActiveRecordingContext()
 
@@ -382,6 +393,22 @@ class VoiceInkEngine: NSObject, ObservableObject {
                                 )
                                 self.currentSession = session
                                 self.currentSessionTranscriptionConfiguration = transcriptionConfiguration
+                                if OrgEdition.isEnabled {
+                                    // Undertone: sections of a continuous recording are prepared like
+                                    // the final text, then revised while recording.
+                                    let language = transcriptionConfiguration.language
+                                    let vocabularyPreparation = contextStore.vocabularyPreparation
+                                    let modelContext = self.modelContext
+                                    OrgContinuousRecording.shared.language = language
+                                    OrgContinuousRecording.shared.sectionProcessor = { raw in
+                                        await TranscriptionPipeline.prepareSectionForRevision(
+                                            raw,
+                                            language: language,
+                                            vocabulary: vocabularyPreparation.current,
+                                            modelContext: modelContext
+                                        )
+                                    }
+                                }
                                 let realCallback = try await session.prepare(
                                     configuration: transcriptionConfiguration,
                                     vocabulary: contextStore.vocabularyPreparation.current
@@ -598,7 +625,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
         session: TranscriptionSession?,
         contextStore: RecordingContextSnapshotStore?,
         contextCaptureTasks: [Task<Void, Never>],
-        sendAfterPaste: Bool
+        sendAfterPaste: Bool,
+        revision: OrgBackgroundRevision? = nil
     ) async {
         defer { contextCaptureTasks.forEach { $0.cancel() } }
         guard let transcriptionConfiguration else {
@@ -657,6 +685,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 ModeRuntimeResolver.outputConfiguration()
             },
             sendAfterPaste: sendAfterPaste,
+            revision: revision,
             onStateChange: { [weak self] state in
                 guard let self, self.activePipelineTranscriptionID == transcriptionID else { return }
                 self.recordingState = state
@@ -731,6 +760,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
     // MARK: - Cancellation
 
     func cancelRecording() async {
+        OrgContinuousRecording.shared.reset()
         let shouldFinishSessionImmediately: Bool
         switch recordingState {
         case .starting, .recording:
@@ -755,6 +785,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
     }
 
     func resetRecordingSession() async {
+        OrgContinuousRecording.shared.reset()
         cancelCurrentSession()
         activeRecordingStartID = nil
         activePipelineTranscriptionID = nil

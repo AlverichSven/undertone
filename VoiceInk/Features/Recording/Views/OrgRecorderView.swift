@@ -11,10 +11,12 @@ struct OrgRecorderView: View {
     let showLiveTranscript: Bool
     let audioMeterProvider: () -> AudioMeter
     let onStop: () -> Void
+    let onCancel: () -> Void
+    @ObservedObject var continuous = OrgContinuousRecording.shared
 
-    static let panelWidth: CGFloat = 640
+    static let panelWidth: CGFloat = 780
     /// About 300 pt wide waveform in the bottom bar.
-    private static let waveBarCount = 56
+    private static let waveBarCount = 64
     private let cornerRadius: CGFloat = 18
     private let barHeight: CGFloat = 54
 
@@ -28,8 +30,10 @@ struct OrgRecorderView: View {
         case .starting:
             return "Einen Moment …"
         case .recording:
-            return "Ich höre zu …"
-        case .transcribing, .enhancing, .busy:
+            return continuous.isPaused ? "Pausiert. Mit „Weiter“ geht es weiter." : "Ich höre zu …"
+        case .enhancing:
+            return "Wird überarbeitet …"
+        case .transcribing, .busy:
             return "Wird verarbeitet …"
         case .idle:
             return "Bereit"
@@ -84,14 +88,20 @@ struct OrgRecorderView: View {
     // MARK: - Bottom bar
 
     private var bottomBar: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundColor(.white.opacity(0.75))
-                Text("Diktat")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.white.opacity(0.85))
+        HStack(spacing: 10) {
+            Image(systemName: modeIcon)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.white.opacity(0.7))
+                .frame(width: 22)
+                .help(modeHelp)
+
+            if showsPauseButton {
+                OrgIconButton(
+                    systemName: continuous.isPaused ? "play.fill" : "pause.fill",
+                    help: continuous.isPaused ? "Weiter" : "Pause",
+                    highlighted: continuous.isPaused,
+                    action: { continuous.togglePause() }
+                )
             }
 
             Spacer(minLength: 8)
@@ -101,22 +111,13 @@ struct OrgRecorderView: View {
 
             Spacer(minLength: 8)
 
-            Button(action: onStop) {
-                Text("Stopp")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.white.opacity(0.9))
-            }
-            .buttonStyle(.plain)
-            .disabled(recordingState != .recording)
+            OrgIconButton(systemName: "stop.fill", help: "Beenden und einfügen (Enter)", action: onStop)
+                .disabled(recordingState != .recording)
+                .opacity(recordingState == .recording ? 1 : 0.35)
 
-            HStack(spacing: 6) {
-                Text("Abbrechen")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.white.opacity(0.9))
-                KeyCap(label: "esc")
-            }
+            OrgIconButton(systemName: "xmark", help: "Abbrechen (esc)", action: onCancel)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 16)
         .frame(height: barHeight)
         .background(Color.black.opacity(0.28))
         .overlay(alignment: .top) {
@@ -124,9 +125,28 @@ struct OrgRecorderView: View {
         }
     }
 
+    private var isContinuousRecording: Bool {
+        continuous.isActive && recordingState == .recording
+    }
+
+    private var showsPauseButton: Bool { isContinuousRecording }
+
+    private var modeIcon: String {
+        guard isContinuousRecording else { return "mic.fill" }
+        return continuous.isPaused ? "pause.circle" : "infinity"
+    }
+
+    private var modeHelp: String {
+        guard isContinuousRecording else { return "Diktat" }
+        return continuous.isPaused ? "Daueraufnahme pausiert" : "Daueraufnahme"
+    }
+
     @ViewBuilder
     private var statusIndicator: some View {
         switch recordingState {
+        case .recording where continuous.isPaused:
+            StaticVisualizer(barCount: Self.waveBarCount, barWidth: 3, barSpacing: 2.5, color: .white)
+                .opacity(0.5)
         case .recording:
             OrgWaveformView(
                 audioMeterProvider: audioMeterProvider,
@@ -138,25 +158,40 @@ struct OrgRecorderView: View {
         case .transcribing:
             ProcessingStatusDisplay(mode: .transcribing, color: .white)
         case .enhancing:
-            ProcessingStatusDisplay(mode: .enhancing, color: .white)
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Wird überarbeitet")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(.white.opacity(0.8))
+            }
         default:
             StaticVisualizer(barCount: Self.waveBarCount, barWidth: 3, barSpacing: 2.5, color: .white)
         }
     }
 }
 
-private struct KeyCap: View {
-    let label: String
+/// Small round icon button of the bottom bar; the meaning is in the symbol, the tooltip names it.
+private struct OrgIconButton: View {
+    let systemName: String
+    let help: String
+    var highlighted = false
+    let action: () -> Void
+
+    @State private var isHovering = false
 
     var body: some View {
-        Text(label)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundColor(.white.opacity(0.85))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Color.white.opacity(0.16))
-            )
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(.white.opacity(0.88))
+                .frame(width: 24, height: 24)
+                .background(
+                    Circle().fill(Color.white.opacity(highlighted ? 0.26 : (isHovering ? 0.2 : 0.11)))
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .onHover { isHovering = $0 }
     }
 }
