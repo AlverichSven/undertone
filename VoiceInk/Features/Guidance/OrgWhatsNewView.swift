@@ -33,8 +33,8 @@ enum OrgWhatsNew {
                     text: "Halten Sie die Taste lange gedrückt, zeigt Undertone, wie es mit der Daueraufnahme bequemer geht. Höchstens ein Tipp am Tag, abschaltbar.",
                     animation: .tips),
                 Item(
-                    title: "Durchlaufende Wellenform",
-                    text: "Die Aufnahmeleiste zeigt Ihre Stimme jetzt als Band über die ganze Breite.",
+                    title: "Ihre Aufnahmeleiste",
+                    text: "Die Leiste passt sich der Bildschirmbreite an, lässt sich verschieben und in der Breite ziehen und ist leicht durchsichtig. Einstellbar unter Einstellungen.",
                     animation: .waveform),
             ]),
         Release(
