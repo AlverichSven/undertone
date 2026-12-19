@@ -47,6 +47,7 @@ final class OrgContinuousRecording: ObservableObject {
         isActive = true
         setPaused(false)
         logger.notice("Continuous recording started")
+        OrgGuidance.shared.continuousRecordingStarted()
         if Self.isRewriteEnabled, OrgTextRewriter.isAvailable, let sectionProcessor {
             OrgTextRewriter.prewarm()
             let revision = OrgBackgroundRevision(language: language, processor: sectionProcessor)

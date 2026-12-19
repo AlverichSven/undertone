@@ -187,6 +187,12 @@ struct MenuBarView: View {
             .keyboardShortcut(",", modifiers: .command)
 
             if OrgEdition.isEnabled {
+                Button("Einführung ansehen") {
+                    OrgGuidance.shared.showTour()
+                }
+                Button("Neu in dieser Version") {
+                    OrgGuidance.shared.showWhatsNew()
+                }
                 Button("Nach Updates suchen …") {
                     updaterViewModel.checkForUpdates()
                 }

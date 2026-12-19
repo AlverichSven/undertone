@@ -214,9 +214,13 @@ struct OrgHomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                statsSection
-                recentSection
+            VStack(alignment: .leading, spacing: 0) {
+                // Undertone: "Text nicht angekommen?" tip, at most once (brings its own spacing).
+                OrgHomeTipCard()
+                VStack(alignment: .leading, spacing: 26) {
+                    statsSection
+                    recentSection
+                }
             }
             .padding(.horizontal, 26)
             .padding(.top, 6)

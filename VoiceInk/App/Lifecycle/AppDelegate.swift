@@ -7,6 +7,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBarManager?.applyActivationPolicy()
+        if OrgEdition.isEnabled {
+            Task { @MainActor in
+                OrgGuidance.shared.start()
+                // Also when Undertone starts at login without its main window.
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                OrgGuidance.shared.presentLaunchGuidanceIfNeeded()
+            }
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
