@@ -202,7 +202,7 @@ struct OrgTourView: View {
                 }
             }
             .buttonStyle(OrgPrimaryButtonStyle())
-            .keyboardShortcut(step == .hold || step == .continuous ? nil : .defaultAction)
+            .keyboardShortcut(step == .hold || step == .continuous ? nil : KeyboardShortcut.defaultAction)
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 22)
