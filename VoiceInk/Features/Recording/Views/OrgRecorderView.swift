@@ -18,6 +18,11 @@ struct OrgRecorderView: View {
     @AppStorage(OrgRecorderLayout.transparencyKey) private var transparency = OrgRecorderLayout.defaultTransparency
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    /// Current panel width on the main screen (remembered or automatic), for views placed above it.
+    static var panelWidth: CGFloat {
+        OrgRecorderLayout.panelWidth(forVisibleWidth: NSScreen.main?.visibleFrame.width ?? 1512)
+    }
+
     private let cornerRadius: CGFloat = 18
     private let barHeight: CGFloat = 54
 
@@ -273,7 +278,7 @@ private struct OrgPanelResizeHandle: View {
         Color.clear
             .frame(width: 10)
             .contentShape(Rectangle())
-            .background(WindowAccessor(window: $window))
+            .background(OrgWindowReader(window: $window))
             .onHover { inside in
                 if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
             }
@@ -324,7 +329,7 @@ private struct OrgPanelResizeHandle: View {
 }
 
 /// Hands the hosting NSWindow to SwiftUI.
-private struct WindowAccessor: NSViewRepresentable {
+private struct OrgWindowReader: NSViewRepresentable {
     @Binding var window: NSWindow?
 
     func makeNSView(context: Context) -> NSView {
