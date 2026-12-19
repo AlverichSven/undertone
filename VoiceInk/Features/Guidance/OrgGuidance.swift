@@ -14,7 +14,7 @@ final class OrgGuidance: ObservableObject {
     static let shared = OrgGuidance()
 
     /// Raise when the tour changes so much that everyone should see it again.
-    static let tourRevision = 1
+    nonisolated static let tourRevision = 1
 
     enum Keys {
         static let tourCompletedRevision = "orgGuidanceTourCompletedRevision"
@@ -81,7 +81,7 @@ final class OrgGuidance: ObservableObject {
         }
     }
 
-    static var currentVersion: String {
+    nonisolated static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 
@@ -155,7 +155,7 @@ final class OrgGuidance: ObservableObject {
     var hasUsedContinuous: Bool { defaults.bool(forKey: Keys.usedContinuous) }
 
     /// Display name of the recording key, e.g. "fn".
-    static var recordingKeyName: String {
+    nonisolated static var recordingKeyName: String {
         guard let shortcut = ShortcutStore.shortcut(for: .primaryRecording) else { return "fn" }
         let name = shortcut.displayString
             .replacingOccurrences(of: "Left ", with: "linke ")
