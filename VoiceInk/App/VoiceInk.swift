@@ -426,6 +426,26 @@ struct VoiceInkApp: App {
             }
         }
 
+        #if ORG_EDITION
+        MenuBarExtra(isInserted: $showMenuBarIcon) {
+            OrgMenuBarView()
+                .environmentObject(engine)
+                .environmentObject(whisperModelManager)
+                .environmentObject(fluidAudioModelManager)
+                .environmentObject(transcriptionModelManager)
+                .environmentObject(recorderUIManager)
+                .environmentObject(recordingShortcutManager)
+                .environmentObject(menuBarManager)
+                .environmentObject(mainWindowNavigation)
+                .environmentObject(updaterViewModel)
+                .environmentObject(aiService)
+                .environmentObject(enhancementService)
+        } label: {
+            Image(nsImage: OrgEdition.menuBarIcon())
+                .background(MainWindowRequestBridge(menuBarManager: menuBarManager))
+        }
+        .menuBarExtraStyle(.window)
+        #else
         MenuBarExtra(isInserted: $showMenuBarIcon) {
             MenuBarView()
                 .environmentObject(engine)
@@ -451,6 +471,7 @@ struct VoiceInkApp: App {
                 .background(MainWindowRequestBridge(menuBarManager: menuBarManager))
         }
         .menuBarExtraStyle(.menu)
+        #endif
 
         #if DEBUG
             WindowGroup("Debug") {
