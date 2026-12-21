@@ -1,6 +1,4 @@
-## Undertone 1.4.0
+## Undertone 1.4.1
 
-- Die Aufnahmeleiste startet schmal und öffnet sich beim Sprechen von der Mitte aus bis zur vollen Breite.
-- Mehrere Firmenwörterbücher: Undertone lädt alle Dateien, deren Name mit „Undertone-Woerterbuch“ beginnt. Jedes Wörterbuch lässt sich einzeln ein- und ausschalten, exportieren und entfernen.
-- Import und Export auf der Wörterbuch-Seite: eigene Einträge, einzelne Wörterbücher oder alles zusammen ohne doppelte Wörter.
-- Ein eigenes Wort, das schon im Firmenwörterbuch steht, wird nicht doppelt angelegt.
+- Die Aufnahmeleiste startet mit zwei Dritteln der Breite und wächst dann aus der Mitte bis zur vollen Breite.
+- Die Wellenform läuft beim Wachsen der Leiste sichtbar und ohne Unterbrechung weiter.

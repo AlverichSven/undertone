@@ -22,6 +22,14 @@ enum OrgWhatsNew {
 
     static let releases: [Release] = [
         Release(
+            version: "1.4.1",
+            items: [
+                Item(
+                    title: "Ruhigere Aufnahmeleiste",
+                    text: "Die Leiste startet mit zwei Dritteln der Breite und wächst dann aus der Mitte. Die Wellenform läuft dabei ohne Unterbrechung weiter.",
+                    animation: .waveform),
+            ]),
+        Release(
             version: "1.4.0",
             items: [
                 Item(
