@@ -26,6 +26,13 @@ struct OrgRecorderView: View {
     private let cornerRadius: CGFloat = 18
     private let barHeight: CGFloat = 54
 
+    /// Full panel width as laid out in the window (remembered or automatic width).
+    @State private var fullWidth: CGFloat = 0
+    /// 0 = compact start width, 1 = full width. Animated while the band fills up.
+    @State private var growth: CGFloat = 0
+    /// Running growth animation, so it can be frozen when the recording stops early.
+    @State private var growthRun: OrgRecorderGrowth.Run?
+
     private var hasText: Bool {
         showLiveTranscript && !partialTranscript.isEmpty
             && (recordingState == .recording || recordingState == .transcribing)
@@ -47,12 +54,29 @@ struct OrgRecorderView: View {
     }
 
     var body: some View {
+        panel
+            // Starts compact and opens from the middle to both sides as the band fills up.
+            .modifier(OrgGrowingWidth(growth: growth, fullWidth: fullWidth))
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fullWidth = $0 }
+            .padding(.horizontal, OrgRecorderLayout.horizontalMargin)
+            .padding(.bottom, 6)
+            .environment(\.colorScheme, .dark)
+            .onAppear { updateGrowth(for: recordingState) }
+            .onChange(of: recordingState) { _, state in updateGrowth(for: state) }
+            .onChange(of: fullWidth) { _, _ in
+                // A different screen or a new width by the user: keep growing at the band's pace.
+                if let run = growthRun, run.isRunning(at: Date()) { startGrowth(from: run.growth(at: Date())) }
+            }
+    }
+
+    private var panel: some View {
         VStack(spacing: 0) {
             textArea
             bottomBar
         }
-        // The host window is sized to the screen (see `OrgRecorderLayout`); the panel fills it
-        // minus room for the shadow.
+        // The host window is sized to the screen (see `OrgRecorderLayout`); the panel fills
+        // the width it is given (see `OrgRecorderGrowth`).
         .frame(maxWidth: .infinity)
         .background(
             ZStack {
@@ -76,9 +100,53 @@ struct OrgRecorderView: View {
         .overlay(alignment: .leading) { OrgPanelResizeHandle(edge: .leading) }
         .overlay(alignment: .trailing) { OrgPanelResizeHandle(edge: .trailing) }
         .shadow(color: .black.opacity(0.4), radius: 22, y: 10)
-        .padding(.horizontal, OrgRecorderLayout.horizontalMargin)
-        .padding(.bottom, 6)
-        .environment(\.colorScheme, .dark)
+    }
+
+    // MARK: - Growth
+
+    private func updateGrowth(for state: RecordingState) {
+        switch state {
+        case .idle, .starting:
+            setGrowth(0)
+            growthRun = nil
+        case .recording:
+            if growthRun == nil {
+                startGrowth(from: 0)
+            } else if growthRun?.isFrozen == true, growth < 1 {
+                // Continuous dictation goes on after a pause in processing: keep opening.
+                startGrowth(from: growth)
+            }
+        case .transcribing, .enhancing, .busy:
+            // Stopped early: stay at the width reached, do not keep opening.
+            if var run = growthRun, run.isRunning(at: Date()) {
+                let reached = run.growth(at: Date())
+                run.isFrozen = true
+                growthRun = run
+                setGrowth(reached)
+            }
+        }
+    }
+
+    private func startGrowth(from start: CGFloat) {
+        guard fullWidth > 0 else {
+            // Width not known yet: start once the layout reports it.
+            growthRun = .pending(from: start, at: Date())
+            return
+        }
+        let run = OrgRecorderGrowth.Run.make(from: start, full: fullWidth, at: Date())
+        growthRun = run
+        setGrowth(start)
+        if run.duration > 0 {
+            withAnimation(.linear(duration: run.duration).delay(run.delay)) { growth = 1 }
+        } else {
+            setGrowth(1)
+        }
+    }
+
+    private func setGrowth(_ value: CGFloat) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { growth = value }
     }
 
     /// With "Reduce transparency" switched on in macOS, the panel stays fully opaque.
@@ -181,6 +249,79 @@ struct OrgRecorderView: View {
         default:
             OrgStaticWaveView(color: .white)
         }
+    }
+}
+
+/// The recorder panel starts compact and opens from the middle to both sides while the band
+/// fills up, at the band's own pace, until it reaches its full width; then the band runs through.
+enum OrgRecorderGrowth {
+    /// Compact start: a third of the full width, but never narrower than this.
+    static let minCompactWidth: CGFloat = 300
+    static let compactFraction: CGFloat = 1.0 / 3.0
+    /// Width of everything in the bottom bar besides the waveform (padding, icons, spacing).
+    static let barChrome: CGFloat = 132
+    /// The band moves by one bar step per sample.
+    static var pointsPerSecond: CGFloat { (3 + 2.5) * CGFloat(OrgWaveHistory.sampleRate) }
+
+    static func compactWidth(full: CGFloat) -> CGFloat {
+        min(full, max(minCompactWidth, full * compactFraction))
+    }
+
+    static func width(full: CGFloat, growth: CGFloat) -> CGFloat {
+        let compact = compactWidth(full: full)
+        return compact + (full - compact) * min(max(growth, 0), 1)
+    }
+
+    struct Run {
+        let from: CGFloat
+        let start: Date
+        /// Infinite while the panel width is not known yet.
+        let delay: TimeInterval
+        let duration: TimeInterval
+        var isFrozen = false
+
+        static func pending(from growth: CGFloat, at date: Date) -> Run {
+            Run(from: growth, start: date, delay: .infinity, duration: 0)
+        }
+
+        /// A fresh start waits until the band has filled the compact panel, then opens as fast as
+        /// the band moves, so the band always reaches from edge to edge.
+        static func make(from growth: CGFloat, full: CGFloat, at date: Date) -> Run {
+            let compact = compactWidth(full: full)
+            let current = OrgRecorderGrowth.width(full: full, growth: growth)
+            let delay = growth > 0 ? 0 : Double(max(0, compact - barChrome) / pointsPerSecond)
+            let duration = Double(max(0, full - current) / pointsPerSecond)
+            return Run(from: growth, start: date, delay: delay, duration: duration)
+        }
+
+        var isPending: Bool { !delay.isFinite }
+
+        func growth(at date: Date) -> CGFloat {
+            if isPending { return from }
+            guard duration > 0 else { return 1 }
+            let t = (date.timeIntervalSince(start) - delay) / duration
+            return from + (1 - from) * CGFloat(min(max(t, 0), 1))
+        }
+
+        func isRunning(at date: Date) -> Bool {
+            !isFrozen && (isPending || growth(at: date) < 1)
+        }
+    }
+}
+
+/// Applies the panel width for the current growth. Animatable, so the layout (and the waveform's
+/// bar count) follows every frame of the growth animation instead of jumping to the end width.
+private struct OrgGrowingWidth: ViewModifier, Animatable {
+    var growth: CGFloat
+    let fullWidth: CGFloat
+
+    var animatableData: CGFloat {
+        get { growth }
+        set { growth = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.frame(width: fullWidth > 0 ? OrgRecorderGrowth.width(full: fullWidth, growth: growth) : nil)
     }
 }
 
