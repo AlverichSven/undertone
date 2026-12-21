@@ -255,13 +255,16 @@ struct OrgRecorderView: View {
 /// The recorder panel starts compact and opens from the middle to both sides while the band
 /// fills up, at the band's own pace, until it reaches its full width; then the band runs through.
 enum OrgRecorderGrowth {
-    /// Compact start: half the full width, but never narrower than this.
-    static let minCompactWidth: CGFloat = 300
-    static let compactFraction: CGFloat = 0.5
+    /// Compact start: two thirds of the full width, but never narrower than this.
+    static let minCompactWidth: CGFloat = 360
+    static let compactFraction: CGFloat = 2.0 / 3.0
     /// Width of everything in the bottom bar besides the waveform (padding, icons, spacing).
     static let barChrome: CGFloat = 132
     /// The band moves by one bar step per sample.
     static var pointsPerSecond: CGFloat { (3 + 2.5) * CGFloat(OrgWaveHistory.sampleRate) }
+    /// The panel opens at half the band's pace: slower than the band, so the band keeps visibly
+    /// running inside it (at the band's own pace it seemed to stand still) and still always fills it.
+    static var growthPointsPerSecond: CGFloat { pointsPerSecond * 0.5 }
 
     static func compactWidth(full: CGFloat) -> CGFloat {
         min(full, max(minCompactWidth, full * compactFraction))
@@ -284,13 +287,13 @@ enum OrgRecorderGrowth {
             Run(from: growth, start: date, delay: .infinity, duration: 0)
         }
 
-        /// A fresh start waits until the band has filled the compact panel, then opens as fast as
-        /// the band moves, so the band always reaches from edge to edge.
+        /// A fresh start waits until the band has filled the compact panel, then opens slower than
+        /// the band moves, so the band always reaches from edge to edge and keeps running.
         static func make(from growth: CGFloat, full: CGFloat, at date: Date) -> Run {
             let compact = compactWidth(full: full)
             let current = OrgRecorderGrowth.width(full: full, growth: growth)
             let delay = growth > 0 ? 0 : Double(max(0, compact - barChrome) / pointsPerSecond)
-            let duration = Double(max(0, full - current) / pointsPerSecond)
+            let duration = Double(max(0, full - current) / growthPointsPerSecond)
             return Run(from: growth, start: date, delay: delay, duration: duration)
         }
 
