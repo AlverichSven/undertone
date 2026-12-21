@@ -255,9 +255,9 @@ struct OrgRecorderView: View {
 /// The recorder panel starts compact and opens from the middle to both sides while the band
 /// fills up, at the band's own pace, until it reaches its full width; then the band runs through.
 enum OrgRecorderGrowth {
-    /// Compact start: a third of the full width, but never narrower than this.
+    /// Compact start: half the full width, but never narrower than this.
     static let minCompactWidth: CGFloat = 300
-    static let compactFraction: CGFloat = 1.0 / 3.0
+    static let compactFraction: CGFloat = 0.5
     /// Width of everything in the bottom bar besides the waveform (padding, icons, spacing).
     static let barChrome: CGFloat = 132
     /// The band moves by one bar step per sample.
