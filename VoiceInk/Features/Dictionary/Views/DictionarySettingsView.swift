@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DictionarySettingsView: View {
     @EnvironmentObject private var navigation: MainWindowNavigation
+    @Environment(\.modelContext) private var modelContext
     @State private var selectedSection: DictionarySection = .replacements
     @State private var isSettingsPresented = false
     @AppStorage(AutoLearnSettings.hasFailureKey) private var hasAutoLearnFailure = false
@@ -43,6 +44,9 @@ struct DictionarySettingsView: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 18) {
+                    if OrgEdition.isEnabled {
+                        OrgCompanyDictionaryBanner()
+                    }
                     sectionSelector
                     selectedSectionForm
                 }
@@ -59,6 +63,11 @@ struct DictionarySettingsView: View {
                 isSettingsPresented = false
             }
         }
+        .onAppear {
+            guard OrgEdition.isEnabled else { return }
+            OrgCompanyDictionary.shared.refreshOwnEntries(from: modelContext)
+            OrgCompanyDictionary.shared.searchIfDue()
+        }
         .onChange(of: navigation.dictionarySettingsRequested, initial: true) { _, requested in
             if requested {
                 isSettingsPresented = true
@@ -74,6 +83,9 @@ struct DictionarySettingsView: View {
             infoURL: "https://tryvoiceink.com/docs/auto-learn-dictionary"
         ) {
             HStack(spacing: 8) {
+                if OrgEdition.isEnabled {
+                    OrgDictionaryTransferMenu()
+                }
                 if hasAutoLearnFailure {
                     AppIconButton(
                         systemName: "exclamationmark.triangle.fill",

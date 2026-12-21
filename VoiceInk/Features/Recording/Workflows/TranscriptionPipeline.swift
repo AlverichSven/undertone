@@ -164,7 +164,7 @@ class TranscriptionPipeline {
             }
 
             // Undertone: company replacements first, so the user's own replacements have the last word.
-            text = OrgCompanyDictionary.shared.applyReplacements(text)
+            text = OrgCompanyDictionary.shared.applyReplacements(text, modelContext: modelContext)
             text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             // Undertone: spoken commands („neuer Absatz“, „Fragezeichen“ …) and „Smiley …“ (not for English).
             text = OrgVoiceCommands.apply(text, language: transcriptionConfiguration.language)
@@ -379,7 +379,7 @@ class TranscriptionPipeline {
         text = OrgCompanyDictionary.shared.applyProjectKeys(text)
         text = (try? await vocabulary.correctTranscription(text)) ?? text
         // Paragraphs are set on the joined revision (OrgBackgroundRevision), not per section.
-        text = OrgCompanyDictionary.shared.applyReplacements(text)
+        text = OrgCompanyDictionary.shared.applyReplacements(text, modelContext: modelContext)
         text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
         text = OrgVoiceCommands.apply(text, language: language)
         return text

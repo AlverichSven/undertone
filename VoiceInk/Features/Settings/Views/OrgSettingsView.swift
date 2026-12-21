@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
@@ -17,6 +18,7 @@ struct OrgSettingsView: View {
     @AppStorage(OrgCompanyDictionary.enabledKey) private var companyDictionaryEnabled = true
     @AppStorage(AudioDeviceManager.orgBluetoothProtectionKey) private var bluetoothProtectionEnabled = true
     @ObservedObject private var companyDictionary = OrgCompanyDictionary.shared
+    @ObservedObject private var navigation = MainWindowNavigation.shared
     @ObservedObject private var modeManager = ModeManager.shared
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
@@ -69,7 +71,7 @@ struct OrgSettingsView: View {
             switch self {
             case .dictation: return "Diktat"
             case .text: return "Text"
-            case .companyDictionary: return "Firmenwörterbuch"
+            case .companyDictionary: return "Firmenwörterbücher"
             case .general: return "Allgemein"
             case .about: return "Über"
             }
@@ -116,6 +118,11 @@ struct OrgSettingsView: View {
                 .padding(.horizontal, 26)
                 .padding(.bottom, 28)
             }
+        }
+        .onChange(of: navigation.orgSettingsTabRequested, initial: true) { _, requested in
+            guard let requested, let tab = Tab(rawValue: requested) else { return }
+            selectedTab = tab
+            navigation.orgSettingsTabRequested = nil
         }
     }
 
@@ -332,38 +339,25 @@ struct OrgSettingsView: View {
         }
     }
 
-    // MARK: - Firmenwörterbuch
+    // MARK: - Firmenwörterbücher
 
     @ViewBuilder
     private var companyDictionaryTab: some View {
         OrgSettingsCard(
-            title: "Firmenwörterbuch",
+            title: "Firmenwörterbücher",
             icon: "building.2",
-            footer: "Undertone sucht beim Start und einmal täglich nach der Datei \(OrgCompanyDictionary.fileName) in OneDrive/SharePoint und in Downloads und lädt die neueste. Ihre eigenen Einträge im Wörterbuch bleiben unberührt."
+            footer: "Undertone sucht beim Start, einmal täglich und beim Öffnen des Wörterbuchs nach Dateien, deren Name mit „Undertone-Woerterbuch“ beginnt (z. B. \(OrgCompanyDictionary.fileName) oder \(OrgCompanyDictionary.exampleFileName)), in OneDrive/SharePoint und in Downloads und lädt von jedem Wörterbuch die neueste Version. Jedes Wort zählt nur einmal: Ihre eigenen Einträge haben Vorrang, danach gilt die Reihenfolge hier. Ihre eigenen Einträge bleiben unberührt."
         ) {
-            OrgSettingsRow(title: "Firmenwörterbuch verwenden") {
+            OrgSettingsRow(title: "Firmenwörterbücher verwenden") {
                 Toggle("", isOn: $companyDictionaryEnabled).labelsHidden()
             }
 
-            if let content = companyDictionary.content {
-                OrgSettingsRow(title: "Stand") {
-                    Text(content.version ?? "ohne Angabe").foregroundColor(.white.opacity(0.6))
-                }
-                OrgSettingsRow(title: "Inhalt") {
-                    Text("\(content.cleanedWords.count) Wörter, \(content.jiraSchluessel.count) Projektschlüssel, \(content.ersetzungen.count) Ersetzungen")
-                        .foregroundColor(.white.opacity(0.6))
-                }
-                if let path = companyDictionary.sourcePath {
-                    OrgSettingsRow(title: "Quelle") {
-                        Text((path as NSString).abbreviatingWithTildeInPath)
-                            .foregroundColor(.white.opacity(0.6))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(path)
-                    }
-                }
-            } else {
+            if companyDictionary.entries.isEmpty {
                 OrgSettingsRow(title: "Kein Firmenwörterbuch geladen.")
+            }
+
+            ForEach(companyDictionary.entries) { entry in
+                companyDictionaryRow(entry)
             }
 
             OrgSettingsBlock {
@@ -374,9 +368,6 @@ struct OrgSettingsView: View {
                     }
                     .disabled(companyDictionary.isSearching)
                     Spacer()
-                    if companyDictionary.content != nil {
-                        Button("Entfernen") { companyDictionary.remove() }
-                    }
                 }
 
                 if let message = companyDictionary.lastMessage {
@@ -388,6 +379,52 @@ struct OrgSettingsView: View {
                         .settingsDescription()
                         .textSelection(.enabled)
                 }
+            }
+        }
+    }
+
+    private func companyDictionaryRow(_ entry: OrgCompanyDictionary.Entry) -> some View {
+        var detail = "Stand \(entry.versionText) · \(entry.summary)"
+        if entry.isEnabled, entry.duplicates > 0 {
+            detail += " · \(entry.duplicates) doppelt, schon in einem anderen Wörterbuch"
+        }
+        if let description = entry.content.beschreibung?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !description.isEmpty, description != entry.displayName
+        {
+            detail = description + "\n" + detail
+        }
+        if let path = entry.sourcePath {
+            detail += "\nQuelle: " + (path as NSString).abbreviatingWithTildeInPath
+        }
+        return OrgSettingsRow(title: entry.displayName, detail: detail) {
+            HStack(spacing: 8) {
+                if companyDictionary.updates[entry.id] != nil {
+                    Button("Aktualisieren") { companyDictionary.applyUpdate(for: entry) }
+                        .help("Eine neuere Version dieses Wörterbuchs ist verfügbar.")
+                }
+                Menu {
+                    Button("Exportieren …") { companyDictionary.exportEntry(entry) }
+                    if let path = entry.sourcePath, FileManager.default.fileExists(atPath: path) {
+                        Button("Quelle im Finder zeigen") {
+                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                        }
+                    }
+                    Divider()
+                    Button("Entfernen", role: .destructive) { companyDictionary.remove(entry) }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                Toggle(
+                    "",
+                    isOn: Binding(
+                        get: { entry.isEnabled },
+                        set: { companyDictionary.setEnabled($0, for: entry) }
+                    )
+                )
+                .labelsHidden()
             }
         }
     }

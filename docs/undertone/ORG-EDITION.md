@@ -361,13 +361,14 @@ genügen dessen Repo plus (bei Parakeet) `silero-vad-coreml`.
 - Bekannte Grenze: Bei „Ich habe, äh, das …“ bleibt das erste Komma stehen (VoiceInks Logik behält ein Komma vor
   dem Füllwort, weil es oft echt ist: „Ich weiß nicht, öhm, ob …“).
 
-### Firmenwörterbuch (`OrgCompanyDictionary.swift`, `OrgCompanyTerms.swift`)
+### Firmenwörterbücher (`OrgCompanyDictionary.swift`, `OrgCompanyTerms.swift`)
 
 Dateiformat (alle Felder optional, Beispiel mit erfundenen Werten):
 
 ```json
 {
-  "beschreibung": "Firmenwörterbuch für Undertone",
+  "name": "Recht",
+  "beschreibung": "Juristische Fachbegriffe für Undertone",
   "version": "2026-01-15",
   "woerter": ["Beispielprodukt", "Musterkunde"],
   "jiraSchluessel": ["ABCDEF", "XYZW"],
@@ -375,18 +376,31 @@ Dateiformat (alle Felder optional, Beispiel mit erfundenen Werten):
 }
 ```
 
-- Quellen: automatisch beim Start und alle 24 Stunden die **neueste** Datei `Undertone-Woerterbuch.json` (auch
-  „… (1).json“) unter `~/Library/CloudStorage/<Anbieter>/` bis Tiefe 4 und unter `~/Downloads` bis Tiefe 2.
-  OneDrive-Platzhalter (`SF_DATALESS` bzw. `ubiquitousItemDownloadingStatus == notDownloaded`) werden übersprungen
-  und in den Einstellungen mit Hinweis genannt. Geladen wird nur, wenn die Datei neuer ist als die geladene.
-  Von Hand: „Firmenwörterbuch importieren …“, „Jetzt suchen“, Finder „Öffnen mit → Undertone“ oder Ablegen auf das
-  Dock-Symbol (Info.plist-Dokumenttyp `public.json`, Rang „Alternate“; ein Doppelklick öffnet JSON weiter im
-  Standardprogramm, weil macOS Zuordnungen nicht nach Dateinamen kennt).
-- Ablage: Kopie in `~/Library/Application Support/com.undertone.app/Firmenwoerterbuch.json`, getrennt von den eigenen
-  Einträgen (SwiftData). Ein neues Firmenwörterbuch ersetzt das alte vollständig. „Entfernen“ löscht die Kopie;
-  die automatische Suche lädt danach erst wieder eine neuere Datei.
-- Defaults: `orgCompanyDictionaryEnabled` (Standard an), `orgCompanyDictionaryAutoSearch` (Standard an; aus = nur
-  von Hand), intern `orgCompanyDictionarySource`, `orgCompanyDictionarySourceDate`, `orgCompanyDictionaryRemovedDate`.
+- **Mehrere Wörterbücher (ab 1.4):** Erkannt werden alle Dateien, deren Name mit `Undertone-Woerterbuch` beginnt.
+  Ein Wörterbuch ist über `name` bestimmt, ohne `name` über den Dateinamen nach `Undertone-Woerterbuch-`
+  (`Undertone-Woerterbuch-Recht.json` → „Recht“; ohne Zusatz → „Allgemein“; Browser-Zusätze wie „ (1)“ fallen weg).
+  Eine neuere Datei desselben Wörterbuchs ersetzt die alte.
+- Quellen: automatisch beim Start, alle 24 Stunden und beim Öffnen der Wörterbuch-Seite (höchstens alle 15 Minuten)
+  je Wörterbuch die **neueste** Datei unter `~/Library/CloudStorage/<Anbieter>/` bis Tiefe 4 und unter `~/Downloads`
+  bis Tiefe 2. Geladen wird nur, wenn die Datei neuer ist als die geladene. OneDrive-Platzhalter (`SF_DATALESS` bzw.
+  `ubiquitousItemDownloadingStatus == notDownloaded`) werden nicht geladen: Gehört der Platzhalter zu einem geladenen
+  Wörterbuch und ist er neuer, erscheint „Aktualisieren“ (zeigt die Datei im Finder), sonst ein Hinweis in den
+  Einstellungen. Mit `orgCompanyDictionaryAutoSearch` = aus werden neuere Versionen nur angeboten, nicht geladen.
+  Von Hand: „Firmenwörterbuch importieren …“ (mehrere Dateien auf einmal), „Jetzt suchen“, Finder „Öffnen mit →
+  Undertone“ oder Ablegen auf das Dock-Symbol (Info.plist-Dokumenttyp `public.json`, Rang „Alternate“).
+- Ablage: Kopien in `~/Library/Application Support/com.undertone.app/Firmenwoerterbuecher/` plus `manifest.json`
+  (Name, Quelle, Datum, ein/aus, entfernte Wörterbücher), getrennt von den eigenen Einträgen (SwiftData). Die alte
+  Einzeldatei `Firmenwoerterbuch.json` (bis 1.3) wird beim ersten Start übernommen. „Entfernen“ löscht ein
+  Wörterbuch; die automatische Suche lädt danach erst wieder eine neuere Datei davon.
+- **Jedes Wort nur einmal** (`OrgDictionaryMerger`): Wörter, Projektschlüssel und Ersetzungs-Quellen werden
+  case-insensitiv zusammengeführt. Vorrang haben die eigenen Einträge, dann die Wörterbücher in Listenreihenfolge
+  („Allgemein“ zuerst, dann nach Ladezeitpunkt). Eine Firmen-Ersetzung mit derselben Quelle wie eine eigene entfällt.
+  Die Einstellungen zeigen je Wörterbuch die übersprungenen Dubletten. Ein eigenes Wort, das schon in einem
+  Firmenwörterbuch steht, wird nicht angelegt (Hinweis mit dem Namen des Wörterbuchs).
+- Wörterbuch-Seite: Kasten mit den geladenen Wörterbüchern (Name, Stand, „Aktualisieren“, „Verwalten …“ →
+  Einstellungen, Tab „Firmenwörterbücher“) und ein Import/Export-Menü: eigene Einträge, ein einzelnes Wörterbuch
+  oder alles zusammen ohne Dubletten, jeweils im Firmenwörterbuch-Format (wieder importierbar).
+- Defaults: `orgCompanyDictionaryEnabled` (Standard an), `orgCompanyDictionaryAutoSearch` (Standard an).
 - `woerter`: gehen in VoiceInks Vokabular (`CustomVocabularyService.loadSavedVocabulary`, hinter den eigenen Wörtern,
   die bei Kollisionen gewinnen). Bei Parakeet wirkt das Vokabular nur über die phonetische Nachkorrektur
   (`RecordingVocabulary.correctTranscription` → `PhoneticVocabularyMatcher`); das Modell selbst bekommt keine Hinweise.
