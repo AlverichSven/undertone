@@ -68,10 +68,19 @@ Ja: Einstellungen → Text → „Füllwörter entfernen“. Dabei fallen auch d
 
 **Was ist das Firmenwörterbuch?**
 Eine gemeinsame Datei `Undertone-Woerterbuch.json` mit Fachbegriffen, Projektschlüsseln und Ersetzungen. Undertone
-sucht sie beim Start und einmal täglich in OneDrive/SharePoint und in Downloads; alternativ Einstellungen →
-Firmenwörterbuch → „Firmenwörterbuch importieren …“ oder im Finder „Öffnen mit → Undertone“. Ihre eigenen
-Wörterbuch-Einträge bleiben davon unberührt. Liegt die Datei nur in OneDrive (Wolkensymbol), im Finder per
-Rechtsklick „Immer auf diesem Gerät behalten“ wählen.
+sucht sie beim Start, einmal täglich und beim Öffnen des Wörterbuchs in OneDrive/SharePoint und in Downloads;
+alternativ Wörterbuch → Import/Export-Menü → „Firmenwörterbuch importieren …“ oder im Finder „Öffnen mit →
+Undertone“. Ihre eigenen Wörterbuch-Einträge bleiben davon unberührt. Liegt die Datei nur in OneDrive (Wolkensymbol),
+im Finder per Rechtsklick „Immer auf diesem Gerät behalten“ wählen.
+
+**Kann ich mehrere Firmenwörterbücher nutzen?**
+Ja (ab 1.4). Neben dem allgemeinen Wörterbuch lädt Undertone alle Dateien, deren Name mit `Undertone-Woerterbuch`
+beginnt, etwa `Undertone-Woerterbuch-PC.json` oder `Undertone-Woerterbuch-Recht.json`. Unter Einstellungen →
+Firmenwörterbücher lässt sich jedes einzeln ein- und ausschalten, exportieren oder entfernen. Jedes Wort zählt nur
+einmal: Ihre eigenen Einträge haben Vorrang, danach gilt die Reihenfolge der Liste. Auf der Seite „Wörterbuch“ steht,
+welche Wörterbücher in welchem Stand geladen sind; gibt es eine neuere Version, erscheint dort „Aktualisieren“. Über
+das Import/Export-Menü lassen sich die eigenen Einträge, ein einzelnes Firmenwörterbuch oder alles zusammen (ohne
+Dubletten) als Firmenwörterbuch-Datei speichern, etwa um ein Spezialwörterbuch an Kollegen weiterzugeben.
 
 **Ich spreche Englisch. Geht das?**
 Ja: Einstellungen → Diktat → Sprache „Englisch“, oder schnell über das Menüleisten-Symbol → „Sprache“. Bei Englisch

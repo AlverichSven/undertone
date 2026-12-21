@@ -41,11 +41,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         // Organisation build: "Open with Undertone" / drop on the Dock icon loads the company dictionary.
-        if OrgEdition.isEnabled, let dictionary = urls.first(where: OrgCompanyDictionary.isDictionaryFile) {
+        let dictionaries = OrgEdition.isEnabled ? urls.filter(OrgCompanyDictionary.isDictionaryFile) : []
+        if !dictionaries.isEmpty {
             Task { @MainActor in
-                if OrgCompanyDictionary.shared.importFile(at: dictionary) {
+                let loaded = dictionaries.filter { OrgCompanyDictionary.shared.importFile(at: $0) }.count
+                if loaded > 0 {
                     NotificationManager.shared.showNotification(
-                        title: "Firmenwörterbuch geladen", type: .success)
+                        title: loaded == 1 ? "Firmenwörterbuch geladen" : "\(loaded) Firmenwörterbücher geladen",
+                        type: .success)
                 } else {
                     NotificationManager.shared.showNotification(
                         title: "Firmenwörterbuch konnte nicht gelesen werden", type: .error)

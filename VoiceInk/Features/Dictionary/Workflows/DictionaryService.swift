@@ -27,19 +27,30 @@ enum DictionaryService {
             if existing.contains(where: { $0.word.lowercased() == word.lowercased() }) {
                 return String(format: String(localized: "'%@' is already in the vocabulary"), word)
             }
+            // Undertone: every word only once, also across the company dictionaries.
+            if let dictionary = OrgCompanyDictionary.dictionaryName(containing: word) {
+                return "„\(word)“ steht schon im Firmenwörterbuch „\(dictionary)“."
+            }
             return insertVocabularyWord(word, context: context)
         }
 
         var addedWords = Set(existing.map { $0.word.lowercased() })
         var errors = [String]()
+        var inCompanyDictionary = [String]()
         for word in parts {
             let lower = word.lowercased()
-            if !addedWords.contains(lower) {
+            if !addedWords.contains(lower), OrgCompanyDictionary.dictionaryName(containing: word) != nil {
+                inCompanyDictionary.append(word)
+                addedWords.insert(lower)
+            } else if !addedWords.contains(lower) {
                 if let error = insertVocabularyWord(word, context: context) {
                     errors.append(error)
                 }
                 addedWords.insert(lower)
             }
+        }
+        if !inCompanyDictionary.isEmpty {
+            errors.append("Schon im Firmenwörterbuch: \(inCompanyDictionary.joined(separator: ", "))")
         }
         return errors.isEmpty ? nil : errors.joined(separator: "; ")
     }

@@ -20,6 +20,8 @@ final class MainWindowNavigation: ObservableObject {
 
     @Published var selectedView: ViewType = .dashboard
     @Published var dictionarySettingsRequested = false
+    /// Organisation build: tab of the settings page to show next (`OrgSettingsView.Tab` raw value).
+    @Published var orgSettingsTabRequested: String?
 
     private init() {}
 
@@ -52,6 +54,12 @@ final class MainWindowNavigation: ObservableObject {
     func openDictionarySettings() {
         dictionarySettingsRequested = true
         navigate(to: .dictionary)
+    }
+
+    /// Organisation build: settings page, tab „Firmenwörterbücher“.
+    func openCompanyDictionarySettings() {
+        orgSettingsTabRequested = "companyDictionary"
+        navigate(to: .settings)
     }
 }
 

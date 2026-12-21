@@ -50,9 +50,10 @@ Beides lässt sich in den Einstellungen unter **Sprachbefehle** einzeln abschalt
 ## Weitere Funktionen (ab 1.1)
 
 - **Füllwörter entfernen:** „äh“, „ähm“, „hm“ und direkt doppelte Wörter („das das“) fallen beim Einfügen weg.
-- **Firmenwörterbuch:** Eine gemeinsame Datei `Undertone-Woerterbuch.json` (Fachbegriffe, Projektschlüssel,
-  Ersetzungen) wird aus OneDrive/SharePoint oder Downloads geladen. Buchstabierte Projektschlüssel wie
-  „AB CD EF 12“ werden zu `ABCDEF-12`.
+- **Firmenwörterbücher:** Gemeinsame Dateien `Undertone-Woerterbuch.json` (allgemein) und z. B.
+  `Undertone-Woerterbuch-Recht.json` (Fachbegriffe, Projektschlüssel, Ersetzungen) werden aus OneDrive/SharePoint
+  oder Downloads geladen; jedes Wort zählt nur einmal. Buchstabierte Projektschlüssel wie „AB CD EF 12“ werden zu
+  `ABCDEF-12`. Eigene Einträge und Firmenwörterbücher lassen sich einzeln oder zusammen exportieren.
 - **Bluetooth-Schutz:** Mit Headset im Meeting nimmt Undertone das eingebaute Mikrofon, damit das Headset nicht
   in den Telefonmodus wechselt.
 - **Letztes Diktat erneut einfügen:** ⌃⌥V oder Menüleiste.
