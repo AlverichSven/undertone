@@ -1,7 +1,6 @@
-## Undertone 1.3.0
+## Undertone 1.4.0
 
-- Neue Einführung: In zwei Minuten zeigt Undertone, wie Diktieren am schnellsten geht, mit kleinen Übungen zum Mitmachen. Jederzeit wieder über die Menüleiste.
-- Tipps im richtigen Moment, zum Beispiel zur Daueraufnahme oder zu Absätzen per Sprache. Höchstens ein Tipp am Tag, abschaltbar.
-- „Neu in dieser Version“ zeigt nach einem Update kurz, was sich geändert hat.
-- Die Aufnahmeleiste passt sich der Bildschirmbreite an, lässt sich verschieben und in der Breite ziehen. Die Durchsichtigkeit stellen Sie in den Einstellungen ein (Standard 50 %).
-- Einstellungen, Menüleisten-Menü und Seitenleiste im neuen, ruhigeren Stil der Aufnahmeleiste.
+- Die Aufnahmeleiste startet schmal und öffnet sich beim Sprechen von der Mitte aus bis zur vollen Breite.
+- Mehrere Firmenwörterbücher: Undertone lädt alle Dateien, deren Name mit „Undertone-Woerterbuch“ beginnt. Jedes Wörterbuch lässt sich einzeln ein- und ausschalten, exportieren und entfernen.
+- Import und Export auf der Wörterbuch-Seite: eigene Einträge, einzelne Wörterbücher oder alles zusammen ohne doppelte Wörter.
+- Ein eigenes Wort, das schon im Firmenwörterbuch steht, wird nicht doppelt angelegt.

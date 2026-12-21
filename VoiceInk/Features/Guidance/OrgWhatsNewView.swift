@@ -22,6 +22,18 @@ enum OrgWhatsNew {
 
     static let releases: [Release] = [
         Release(
+            version: "1.4.0",
+            items: [
+                Item(
+                    title: "Leiste wächst mit",
+                    text: "Die Aufnahmeleiste startet schmal und öffnet sich beim Sprechen von der Mitte aus bis zur vollen Breite.",
+                    animation: .waveform),
+                Item(
+                    title: "Mehrere Firmenwörterbücher",
+                    text: "Undertone lädt alle Firmenwörterbücher, die Sie einzeln ein- und ausschalten, importieren und exportieren können. Jedes Wort steht nur einmal drin.",
+                    animation: .voiceCommands),
+            ]),
+        Release(
             version: "1.3.0",
             items: [
                 Item(
