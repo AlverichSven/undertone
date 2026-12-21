@@ -77,7 +77,7 @@ struct OrgWaveformView: View {
 @MainActor
 final class OrgWaveHistory: ObservableObject {
     /// Samples per second: with about 120 bars the band shows roughly the last six to seven seconds.
-    static let sampleRate: Double = 18
+    nonisolated static let sampleRate: Double = 18
 
     private(set) var levels: [Double] = []
     private var smoothed: Double = 0
